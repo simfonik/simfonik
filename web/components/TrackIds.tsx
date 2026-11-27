@@ -93,6 +93,11 @@ type Props = {
  * have (the tracklist keeps the count and the Post), and until then it is taken back, or ID'd, like any
  * other mark.
  *
+ * On a wide screen the line is at the top of a long page, and the tracklist a track is found missing from is
+ * far below it. So while the player's bar is at the foot of the window (PlayerControls.tsx), "New track" is
+ * in the bar too, and the blanks are there for as long as the bar is: opened from it, or opened in the line
+ * and the page then scrolled away. They are the line's again when the player is back in sight.
+ *
  * On a phone the line has no room for a track's name and the words beside it, and it is at the top of a long
  * page. There, once the tape has been played, all of it is in a tray at the foot of the screen instead: the
  * name on two lines, then play, the ID and "New track", each always in its place so none moves under a
@@ -104,7 +109,7 @@ type Props = {
  */
 export function TrackIds({ side, position, time, isPlaying, onToggle, length = null }: Props) {
   const { rows, order, length: end } = useSide(side);
-  const { read, say, unsay, post: send, asked, answered, editing, setEditing, slot } = useTapeTrackIds();
+  const { read, say, unsay, post: send, asked, answered, editing, setEditing, slot, barBlanks } = useTapeTrackIds();
   const played = usePlayhead((head) => head.started);
   const now = Math.floor(time);
   const playing = rows[playingAt(rows, time)] ?? null;
@@ -157,6 +162,28 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
   const messageId = useId();
   // Whether the blanks were opened from a row of the tracklist, and not from the line or the tray.
   const fromRow = useRef(false);
+  // On a wide screen, with the player out of sight, its bar is at the foot of the window and has a place for
+  // "New track" and for the blanks (PlayerControls.tsx). The blanks are then in the bar, in reach, and not in
+  // the line, which is out of sight with the player. Those of a row of the tracklist stay in their row.
+  const inRow = editing !== null;
+  const inBar = barBlanks !== null && at !== null && !sheet && !inRow;
+  const barNew = useRef<HTMLButtonElement>(null);
+  // They go there, and come back, as the page is scrolled. A keyboard that was in them goes with them, to
+  // the blank or the button it was on: they are taken off the page and put back, which would leave it nowhere.
+  const form = useRef<HTMLFormElement>(null);
+  const held = useRef<number | null>(null);
+  const holds = {
+    onFocus: (e: React.FocusEvent<HTMLFormElement>) => {
+      held.current = [...e.currentTarget.querySelectorAll('input, button')].indexOf(e.target);
+    },
+    onBlur: () => {
+      held.current = null;
+    },
+  };
+  useLayoutEffect(() => {
+    if (held.current === null || document.activeElement !== document.body) return;
+    form.current?.querySelectorAll<HTMLElement>('input, button')[held.current]?.focus({ preventScroll: true });
+  }, [inBar]);
 
   // `start` is the moment the blanks are for; null with `marked` a line of the list that has no time yet.
   const begin = (marked: Row | null, start: number | null, inRow = false) => {
@@ -193,7 +220,9 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
     begin(playing, playing?.start ?? now);
   };
   /** "New track", with a mouse: a track starts here, whatever is playing, and the blanks open to say which. */
-  const openNew = () => begin(null, now);
+  const openNew = () => {
+    if (free) begin(null, now);
+  };
   const markHere = () => {
     if (!free) return;
     say({ side, time: now, artist: '', title: '' });
@@ -277,8 +306,9 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
   useEffect(() => {
     if (at === null) {
       // Opened from a row, the keyboard goes back to the row (the tracklist sees to it, or on a phone the
-      // sheet does as it closes), not up the page to the line.
-      if (wasOpen.current && !fromRow.current) (trayId.current ?? line.current)?.focus();
+      // sheet does as it closes), not up the page to the line. Nor with the player's bar there: the line is
+      // then out of sight, and the keyboard goes to "New track" in the bar.
+      if (wasOpen.current && !fromRow.current) (trayId.current ?? barNew.current ?? line.current)?.focus();
       wasOpen.current = false;
       return;
     }
@@ -498,7 +528,7 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
     </svg>
   );
   const complaint = (
-    <p id={messageId} role="alert" className="font-mono text-[10px] uppercase leading-[1.6] tracking-[0.22em] text-pretty text-red-500 empty:hidden mt-2">
+    <p id={messageId} role="alert" className={`font-mono text-[10px] uppercase leading-[1.6] tracking-[0.22em] text-pretty text-red-500 empty:hidden ${inBar ? 'player-dock-alert' : 'mt-2'}`}>
       {message}
     </p>
   );
@@ -507,11 +537,10 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
   // Said beside a mark wherever it is the visitor's own and not posted, so no part of the page shows it as the tape's.
   const unposted = playing !== null && isUnposted(playing);
 
-  // The blanks, where there is no sheet: in the line's own place, or in the row of the tracklist they were
-  // opened from.
-  const inRow = editing !== null;
+  // The blanks, where there is no sheet: in the line's own place, in the row of the tracklist they were
+  // opened from, or in the player's bar at the foot of the window.
   const blanks = at !== null && !sheet && (
-    <form onSubmit={post} noValidate onKeyDown={(e) => e.key === 'Escape' && !e.nativeEvent.isComposing && shut()} aria-label={purpose} className={inRow ? undefined : 'mt-2'}>
+    <form ref={form} {...holds} onSubmit={post} noValidate onKeyDown={(e) => e.key === 'Escape' && !e.nativeEvent.isComposing && shut()} aria-label={purpose} className={inRow ? undefined : inBar ? 'player-dock-blanks' : 'mt-2'}>
       {/* The line itself, with blanks where the names go: the same type in the same place, a rule under
           each blank, and no boxes. */}
       <div className="flex min-h-11 items-center gap-x-3">
@@ -536,24 +565,30 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
           </button>
         </div>
       </div>
-      {offers.length > 0 && !askName && (
-        <div role="group" aria-label={from} className="track-ids-offers">
-          {offers.map((offer) => (
-            <button key={offer.n} type="button" onClick={() => take(offer)} className="track-ids-offer" title={from}>
-              <span>{offer.n}</span>
-              {offer.artist} — {offer.title}
-            </button>
-          ))}
+      {/* What the list offers, and what else can be done: under the blanks, each on a line of its own. In the
+          player's bar they are one line, over the blanks. */}
+      {(offers.length > 0 || upkeep) && !askName && (
+        <div className="track-ids-more">
+          {offers.length > 0 && (
+            <div role="group" aria-label={from} className="track-ids-offers">
+              {offers.map((offer) => (
+                <button key={offer.n} type="button" onClick={() => take(offer)} className="track-ids-offer" title={from}>
+                  <span>{offer.n}</span>
+                  {offer.artist} — {offer.title}
+                </button>
+              ))}
+            </div>
+          )}
+          {upkeep && <div className="flex">{upkeep}</div>}
         </div>
       )}
-      {upkeep && !askName && <div className="flex">{upkeep}</div>}
       {complaint}
     </form>
   );
 
   return (
     <div className="track-ids">
-      {at === null || sheet || inRow ? (
+      {at === null || sheet || inRow || inBar ? (
         // As tall as the blanks that take its place, so nothing below moves when they do. Under the sheet it
         // stays as it was.
         <div className="track-ids-row mt-2 flex min-h-11 items-center gap-x-3">
@@ -578,6 +613,19 @@ export function TrackIds({ side, position, time, isPlaying, onToggle, length = n
         blanks
       )}
       {inRow && slot && createPortal(blanks, slot)}
+      {/* In the player's bar: "New track", marked as unavailable and not taken away on the second a track
+          starts, so what is beside it never moves; and in its place, while they are open, the blanks. */}
+      {barBlanks &&
+        createPortal(
+          inBar ? (
+            blanks
+          ) : (
+            <button ref={barNew} type="button" onClick={openNew} aria-disabled={!free} className="track-ids-post" aria-label="New track: a track starts here" title="A track starts here">
+              New track
+            </button>
+          ),
+          barBlanks,
+        )}
       {at !== null && sheet && (
         <dialog
           ref={dialog}

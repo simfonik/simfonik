@@ -29,6 +29,11 @@ export interface PlayerControlsProps {
    * and null when it goes. Whatever else belongs at the foot of the window is put there, in the one bar.
    */
   onBarLead?: (place: HTMLElement | null) => void;
+  /**
+   * Given a place in that copy while it is there, after what is playing, and null when it goes: where "New
+   * track" is, and the blanks it opens (TrackIds.tsx), so a track can be added with the player out of sight.
+   */
+  onBarBlanks?: (place: HTMLElement | null) => void;
   /** Where in the page that copy is put, which is where the Tab key comes to it. The end of the page if nowhere is given. */
   barHome?: HTMLElement | null;
   onPlay: () => void;
@@ -57,7 +62,8 @@ const ONE_ROW = '(min-width: 70rem)';
  * On a wide screen the tracklist and the comments are a long way down the page from it, and the tape is
  * played while they are read and while tracks are timed. So once the tape has been played, and for as long as
  * the player is out of sight, a second one sits at the foot of the window: the same button and the same bar,
- * on one row, with what is playing between them. A phone has its tray there (TrackIds.tsx).
+ * on one row, with what is playing between them, and "New track" beside that. A phone has its tray there
+ * (TrackIds.tsx).
  */
 export function PlayerControls(props: PlayerControlsProps) {
   const {
@@ -73,6 +79,7 @@ export function PlayerControls(props: PlayerControlsProps) {
     children,
     docked = false,
     onBarLead,
+    onBarBlanks,
     barHome,
     onPlay,
     onPause,
@@ -267,7 +274,7 @@ export function PlayerControls(props: PlayerControlsProps) {
   // At the foot of the window, in the page's own column: the button, what is playing, and the bar.
   if (docked) {
     return (
-      <div className="mx-auto flex h-full max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="player-dock-row mx-auto flex h-full max-w-7xl items-center gap-4 px-4 sm:px-6">
         {/* First on the row, on the page's left edge: under the tracklist, where the + that made an ID pending
             was pressed. Across the window from it, the count and its Post could come and go unseen. */}
         {oneRow && onBarLead && <div ref={onBarLead} className="player-dock-lead" />}
@@ -281,7 +288,10 @@ export function PlayerControls(props: PlayerControlsProps) {
             {title ? ` · ${title}` : ''}
           </span>
         </p>
-        <div className="min-w-0 flex-1">{bar}</div>
+        {/* "New track", beside what is playing. Its blanks open here too, in place of the name and the bar
+            (the stylesheet sees to that), so the bar at the foot of the window is still one bar. */}
+        {onBarBlanks && <div ref={onBarBlanks} className="player-dock-ids" />}
+        <div className="player-dock-bar min-w-0 flex-1">{bar}</div>
       </div>
     );
   }

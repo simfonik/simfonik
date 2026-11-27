@@ -170,6 +170,18 @@ export function tapePage({ sides = ONE_SIDE, archive = [], posted = [], phone = 
     editable: () => [...(list()?.querySelectorAll('ol > li:is([data-movable], [aria-current])') ?? [])].map(reads),
     /** The bar that posts the visitor's unposted times, or null. */
     bar: () => screen.queryByRole('form', { name: 'Post your IDs' }),
+    /**
+     * The player's bar at the foot of a wide window, as much of it as the blanks know: its place for "New
+     * track" and for them (components/PlayerControls.tsx makes it). There at the test's word, and gone at it.
+     */
+    async playerBar(there = true) {
+      const was = screen.queryByTestId('player-bar');
+      const place = there ? (was ?? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'player-dock-ids' }))) : null;
+      place?.setAttribute('data-testid', 'player-bar');
+      await act(async () => shared.now.setBarBlanks(place));
+      if (!there) was?.remove();
+      return place as HTMLElement;
+    },
     /** What has been posted through the page, as the text of each comment. */
     posts: () => fetched.mock.calls.filter(([url]) => String(url) === '/api/comments/submit').map(([, init]) => JSON.parse(String(init?.body)).content as string),
     /** How many times the page has read the comments. */

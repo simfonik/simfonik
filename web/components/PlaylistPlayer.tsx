@@ -140,6 +140,7 @@ export function PlaylistPlayer({ tracks, tapeId, sideCount }: PlaylistPlayerProp
         onSeek={controls.seek}
         barHome={trackIds.barHome}
         onBarLead={trackIds.setBarLead}
+        onBarBlanks={tapeId ? trackIds.setBarBlanks : undefined}
       >
         {tapeId && (
           <TrackIds

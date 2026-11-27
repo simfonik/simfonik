@@ -217,6 +217,101 @@ describe('the blanks, in the line under the player', () => {
   });
 });
 
+describe('the blanks, in the player’s bar at the foot of a wide window', () => {
+  const newTrack = (bar: HTMLElement) => within(bar).getByRole('button', { name: /^New track/ });
+
+  it('open there from the bar’s New track, for the moment the tape is at, with the line left as it was; an ID is posted from them, and the keyboard goes back to New track in the bar', async () => {
+    const page = tapePage({ posted: KNOWN });
+    await page.read();
+    await page.at(95.2);
+    expect(screen.getAllByRole('button', { name: /^New track/ })).toHaveLength(1);
+    const bar = await page.playerBar();
+    await page.user.click(newTrack(bar));
+
+    const blanks = within(bar).getByRole('form', { name: 'ID the track at 0:01:35' });
+    expect(within(blanks).getByRole('textbox', { name: 'Artist' })).toHaveFocus();
+    expect(within(blanks).getByRole('textbox', { name: 'Starts at' })).toHaveValue('0:01:35');
+    expect(screen.getAllByRole('form', { name: /^ID the track/ })).toHaveLength(1);
+    expect(page.line()).toContain('Orbital — Chime');
+    // In the bar the blanks stand in for its button.
+    expect(within(bar).queryByRole('button', { name: /^New track/ })).toBeNull();
+
+    await page.user.type(artist(), 'Moby');
+    await page.user.type(title(), 'Go{Enter}');
+    await waitFor(() => expect(page.posts()).toEqual(['[1:35] Moby - Go']));
+    await waitFor(() => expect(within(bar).queryByRole('form')).toBeNull());
+    expect(newTrack(bar)).toHaveFocus();
+    expect(page.rows()).toEqual(['0:00:00Orbital — Chime', '0:01:35Moby — Go']);
+  });
+
+  it('have Mark unknown, which leaves the moment marked and waiting to be posted, and shut on Escape with the keyboard back on the bar’s New track', async () => {
+    const page = tapePage({ posted: KNOWN });
+    await page.read();
+    await page.at(95.2);
+    const bar = await page.playerBar();
+    await page.user.click(newTrack(bar));
+    await page.user.click(within(bar).getByRole('button', { name: /^Mark unknown/ }));
+    expect(page.shared().unposted).toMatchObject([{ side: 0, time: 95, artist: '', title: '' }]);
+    expect(page.bar()).toHaveTextContent('1 ID pending');
+    expect(page.posts()).toEqual([]);
+
+    await page.at(200);
+    await page.user.click(newTrack(bar));
+    await page.user.keyboard('{Escape}');
+    expect(within(bar).queryByRole('form')).toBeNull();
+    expect(newTrack(bar)).toHaveFocus();
+    expect(page.shared().unposted).toHaveLength(1);
+  });
+
+  it('keep New track in its place in the bar, marked unavailable on the second a track starts', async () => {
+    const page = tapePage({ posted: KNOWN });
+    await page.read();
+    await page.at(0.6);
+    const bar = await page.playerBar();
+    expect(newTrack(bar)).toHaveAttribute('aria-disabled', 'true');
+    await page.user.click(newTrack(bar));
+    expect(screen.queryByRole('form', { name: /^ID the track/ })).not.toBeInTheDocument();
+    await page.at(200);
+    expect(newTrack(bar)).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('go with the player: back to the line when the bar goes, and into the bar when it comes, with what was typed and with the keyboard', async () => {
+    const page = tapePage({ posted: KNOWN });
+    await page.read();
+    await page.at(95.2);
+    let bar = await page.playerBar();
+    await page.user.click(newTrack(bar));
+    await page.user.type(artist(), 'Moby');
+
+    // The page is scrolled back to the player: its bar goes, and the blanks are the line's.
+    await page.playerBar(false);
+    expect(page.line()).toBeNull();
+    expect(artist()).toHaveValue('Moby');
+    expect(artist()).toHaveFocus();
+    await page.user.type(title(), 'Go');
+
+    // And scrolled away again, blanks opened in the line or not.
+    bar = await page.playerBar();
+    expect(within(bar).getByRole('textbox', { name: 'Artist' })).toHaveValue('Moby');
+    expect(within(bar).getByRole('textbox', { name: 'Title' })).toHaveValue('Go');
+    expect(within(bar).getByRole('textbox', { name: 'Title' })).toHaveFocus();
+    expect(page.line()).toContain('Orbital — Chime');
+    expect(screen.getAllByRole('form', { name: /^ID the track/ })).toHaveLength(1);
+  });
+
+  it('are not where the blanks of a row of the tracklist go: those stay in their row, and the bar keeps its New track', async () => {
+    const page = tapePage({ posted: KNOWN });
+    await page.read();
+    await page.at(95.2);
+    const bar = await page.playerBar();
+    await page.user.click(page.button('Edit Orbital — Chime, at 0:00:00'));
+    const blanks = await screen.findByRole('form', { name: 'ID the track at 0:00:00' });
+    expect(page.tracklist()).toContainElement(blanks);
+    expect(bar).not.toContainElement(blanks);
+    expect(newTrack(bar)).toHaveAttribute('aria-disabled', 'false');
+  });
+});
+
 describe('the sheet, on a phone', () => {
   it('takes the ID over the page, asks a first-time visitor’s name in the same sheet, and posts', async () => {
     const page = tapePage({ phone: true, name: null });

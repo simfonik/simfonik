@@ -809,7 +809,7 @@ button.tracklist-n { min-width: 3rem; text-align: left; }
    is read, has only to part the bar from the page. It is the grey the page's quieter words and its text
    fields' edges are in, which shows in both themes; the page's ordinary rule all but goes in the dark one. */
 :root {
-  --dock-height: calc(4.25rem + 1.5px + env(safe-area-inset-bottom, 0px));
+  --dock-height: calc(4.25rem + var(--dock-more, 0px) + 1.5px + env(safe-area-inset-bottom, 0px));
   --dock-edge: var(--muted);
 }
 .player-dock {
@@ -836,6 +836,41 @@ button.tracklist-n { min-width: 3rem; text-align: left; }
 .player-dock-what { display: flex; flex: 0 0 min(20rem, 30%); min-width: 0; flex-direction: column; gap: 0.125rem; }
 .player-dock-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 1.25rem; color: var(--text); }
 .player-dock-time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1rem; color: var(--muted); }
+/* "New track" in the bar, beside what is playing (TrackIds.tsx): a track starts here, said with the player
+   itself out of sight. It stands between a track's name and the bar the tape is moved along, so it has the
+   thin box "+ ID" has in the tracklist, to read as something to press and not as a word about either; the
+   place to press is as tall as the bar's other buttons. On the second a track starts it is marked as
+   unavailable and keeps its place. */
+.player-dock-ids { display: flex; flex: none; min-width: 0; align-items: center; }
+.player-dock-ids:empty { display: none; }
+.player-dock-ids > .track-ids-post {
+  position: relative;
+  height: auto;
+  padding: 0.3125rem 0.5rem 0.3125rem calc(0.5rem + 0.22em);
+  border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
+  line-height: 1.2;
+  transition: border-color 0.15s ease-out;
+}
+.player-dock-ids > .track-ids-post::before { content: ""; position: absolute; inset: calc((100% - 2.75rem) / 2) -0.25rem; }
+.player-dock-ids > .track-ids-post:focus-visible { outline-offset: 2px; }
+.player-dock-ids > .track-ids-post[aria-disabled="true"] { color: var(--muted); cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .player-dock-ids > .track-ids-post:not([aria-disabled="true"]):hover { border-color: var(--text); text-decoration: none; }
+}
+/* Pressed, it gives way to the blanks, and so do the name and the bar the tape is moved along: the row is
+   the line with its blanks open, as it is under the player, and still one bar. The button that plays the
+   tape stays where it was: the row keeps to the foot of the bar, whatever the bar's height. */
+.player-dock:has(.player-dock-blanks) :is(.player-dock-what, .player-dock-bar) { display: none; }
+.player-dock:has(.player-dock-blanks) .player-dock-ids { flex: 1; }
+.player-dock:has(.player-dock-blanks) .player-dock-row { align-items: flex-end; padding-bottom: 0.75rem; }
+/* No wider than the tracklist's column it sits under, so a blank is never a hand's width across. */
+.player-dock-blanks { position: relative; display: flex; flex: 1; min-width: 0; max-width: 44rem; flex-direction: column; }
+/* What a list offers for the track, and "Mark unknown": one line over the blanks, and the bar is that much
+   taller for as long as there is one. A name too long for its share of the line is cut short. */
+:root:has(.player-dock .track-ids-more) { --dock-more: 2.25rem; }
+.player-dock-blanks .track-ids-more { order: -1; display: flex; height: 2.75rem; min-width: 0; align-items: center; gap: 1.5rem; }
+.player-dock-blanks .track-ids-offers { min-width: 0; flex-wrap: nowrap; }
+.player-dock-blanks .track-ids-offer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The start of the row, on a window wide enough for one (PlayerControls.tsx): the visitor's pending IDs and
    their Post go there while there are any (Tracklist.tsx), on the page's left edge under the tracklist, and
    parted from the player by a rule. They come in from that edge, and the count shows in full colour for a

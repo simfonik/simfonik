@@ -114,6 +114,21 @@ describe('the player kept in reach', () => {
     expect(onBarLead).not.toHaveBeenCalled();
   });
 
+  it('has a place beside what is playing for “New track” and its blanks, on any window that has the bar, and says when the place is there and when it has gone', () => {
+    const onBarBlanks = vi.fn();
+    const the = page({ onBarBlanks });
+    expect(onBarBlanks).not.toHaveBeenCalled();
+    the.scrolledAway();
+    const place = onBarBlanks.mock.lastCall?.[0] as HTMLElement;
+    expect(the.bar()).toContainElement(place);
+    // After what is playing, before the bar the tape is moved along.
+    const bar = within(the.bar() as HTMLElement);
+    expect(bar.getByText('Orbital — Chime').compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(place.compareDocumentPosition(bar.getByRole('slider')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    the.scrolledBack();
+    expect(onBarBlanks.mock.lastCall?.[0]).toBeNull();
+  });
+
   it('is put where in the page it is told to be, and at the end of the page where it is told nothing', () => {
     const home = document.createElement('div');
     const the = page({ barHome: home });

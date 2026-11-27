@@ -91,6 +91,12 @@ type TapeTrackIds = {
   barLead: HTMLElement | null;
   setBarLead: (place: HTMLElement | null) => void;
   /**
+   * The place in that bar, while it is there, for "New track" and the blanks it opens (TrackIds.tsx): with
+   * the player out of sight, the blanks that are not in a row of the tracklist are in the bar.
+   */
+  barBlanks: HTMLElement | null;
+  setBarBlanks: (place: HTMLElement | null) => void;
+  /**
    * Where in the page that bar is put: after the tracklist's rows, which the tracklist marks. It is fixed to
    * the foot of the window wherever it is in the page; its place there is the order the Tab key takes, so
    * that Post comes after the rows whose + made something to post, not after everything else on the page.
@@ -124,6 +130,8 @@ const nothing: TapeTrackIds = {
   setSlot: () => {},
   barLead: null,
   setBarLead: () => {},
+  barBlanks: null,
+  setBarBlanks: () => {},
   barHome: null,
   setBarHome: () => {},
   answered: () => {},
@@ -172,6 +180,7 @@ export function TapeTrackIdsProvider({ tapeId, sides: tape, children }: { tapeId
   const [editing, setEditing] = useState<Asked | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [barLead, setBarLead] = useState<HTMLElement | null>(null);
+  const [barBlanks, setBarBlanks] = useState<HTMLElement | null>(null);
   const [barHome, setBarHome] = useState<HTMLElement | null>(null);
   const [name, setName] = useState('');
   useEffect(() => setName(rememberedName()), []);
@@ -328,8 +337,8 @@ export function TapeTrackIdsProvider({ tapeId, sides: tape, children }: { tapeId
   const answered = useCallback(() => setAsked(null), []);
 
   const value = useMemo(
-    () => ({ tape, sides, read, comments, reread, setPlayer, goTo, report, playhead, watch, name, unposted, say, unsay, post, ask, asked, answered, editing, setEditing, slot, setSlot, barLead, setBarLead, barHome, setBarHome }),
-    [tape, sides, read, comments, reread, setPlayer, goTo, report, playhead, watch, name, unposted, say, unsay, post, ask, asked, answered, editing, slot, barLead, barHome],
+    () => ({ tape, sides, read, comments, reread, setPlayer, goTo, report, playhead, watch, name, unposted, say, unsay, post, ask, asked, answered, editing, setEditing, slot, setSlot, barLead, setBarLead, barBlanks, setBarBlanks, barHome, setBarHome }),
+    [tape, sides, read, comments, reread, setPlayer, goTo, report, playhead, watch, name, unposted, say, unsay, post, ask, asked, answered, editing, slot, barLead, barBlanks, barHome],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
