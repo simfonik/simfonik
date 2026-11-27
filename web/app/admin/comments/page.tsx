@@ -47,7 +47,8 @@ export default function AdminCommentsPage() {
       const response = await fetch(`/api/admin/comments?page=${pageNum}&kind=${which}`);
 
       if (!response.ok) {
-        throw new Error('Failed to fetch comments');
+        // Locked out after too many wrong passwords: the answer says so.
+        throw new Error(response.status === 429 ? await response.text() : 'Failed to fetch comments');
       }
 
       const result = await response.json();

@@ -1,8 +1,15 @@
 import { Resend } from 'resend';
 import { NextResponse } from 'next/server';
+import { addressOf, overLimit } from '@/lib/rate-limit';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const segmentId = process.env.RESEND_NEWSLETTER_SEGMENT_ID;
+
+// How many signups one address may make in an hour. Each is a contact added to the list, and a person makes one.
+const HOURLY_LIMIT = 5;
+// The longest an email address can be, and as long a name as a comment may have.
+const MAX_EMAIL = 254;
+const MAX_NAME = 100;
 
 export async function POST(request: Request) {
   try {
@@ -25,17 +32,24 @@ export async function POST(request: Request) {
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (email.length > MAX_EMAIL || !emailRegex.test(email)) {
       return NextResponse.json(
         { error: 'Invalid email address.' },
         { status: 400 }
       );
     }
 
+    if (await overLimit(`${addressOf(request)}:newsletter`, HOURLY_LIMIT)) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     const { error } = await resend.contacts.create({
       email: email.trim().toLowerCase(),
       ...(firstName && typeof firstName === 'string' && firstName.trim() && {
-        firstName: firstName.trim(),
+        firstName: firstName.trim().slice(0, MAX_NAME),
       }),
       segments: [{ id: segmentId }],
     });

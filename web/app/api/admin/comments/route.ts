@@ -1,41 +1,33 @@
+import { adminCheck, LOCKED_MESSAGE } from '@/lib/admin';
 import { sql } from '@/lib/db';
 import { COMMENTS_CACHE_TAG, findIdPostIds } from '@/lib/comments';
 import { getTapeById } from '@/lib/data';
 import { readComposed } from '@/lib/track-ids/compose';
 import { revalidateTag } from 'next/cache';
-import { timingSafeEqual } from 'crypto';
 
-function checkAuth(authHeader: string | null): boolean {
-  if (!authHeader?.startsWith('Basic ')) return false;
+/** The password a browser sent with the request (Basic auth), if it sent one. */
+function passwordOf(request: Request): string | null {
+  const header = request.headers.get('authorization');
+  if (!header?.startsWith('Basic ')) return null;
+  const credentials = Buffer.from(header.slice(6), 'base64').toString('utf-8');
+  // Everything after the first colon: a password may have colons of its own.
+  return credentials.slice(credentials.indexOf(':') + 1);
+}
 
-  try {
-    const base64Credentials = authHeader.slice(6);
-    const credentials = Buffer.from(base64Credentials, 'base64').toString('utf-8');
-    const [, password] = credentials.split(':');
-
-    const expected = process.env.ADMIN_PASSWORD;
-    if (!expected || !password) return false;
-
-    // Timing-safe comparison
-    return password.length === expected.length &&
-           timingSafeEqual(
-             Buffer.from(password),
-             Buffer.from(expected)
-           );
-  } catch {
-    return false;
-  }
+/** Null when the request is the admin's; otherwise what to answer it with. */
+async function refusal(request: Request): Promise<Response | null> {
+  const admin = await adminCheck(request, passwordOf(request));
+  if (admin === 'ok') return null;
+  if (admin === 'locked') return new Response(LOCKED_MESSAGE, { status: 429 });
+  return new Response('Unauthorized', {
+    status: 401,
+    headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+  });
 }
 
 export async function GET(request: Request) {
-  // Check authentication
-  const authHeader = request.headers.get('authorization');
-  if (!checkAuth(authHeader)) {
-    return new Response('Unauthorized', {
-      status: 401,
-      headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
-    });
-  }
+  const refused = await refusal(request);
+  if (refused) return refused;
 
   try {
     const url = new URL(request.url);
@@ -94,14 +86,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  // Check authentication
-  const authHeader = request.headers.get('authorization');
-  if (!checkAuth(authHeader)) {
-    return new Response('Unauthorized', {
-      status: 401,
-      headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
-    });
-  }
+  const refused = await refusal(request);
+  if (refused) return refused;
 
   try {
     const { action, commentId } = await request.json();

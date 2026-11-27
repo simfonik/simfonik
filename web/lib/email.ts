@@ -126,7 +126,13 @@ export function buildEmailHtml(opts: {
   message: string;
   previewText: string;
 }): string {
-  const { tapeTitle, djName, tapeUrl, coverImageUrl, message, previewText } = opts;
+  const { tapeUrl, coverImageUrl } = opts;
+  // What is said in the email is text, and goes in as text: the note is whatever was typed, and the preview
+  // (app/api/newsletter/preview) takes its note from the address it is opened with.
+  const tapeTitle = escapeHtml(opts.tapeTitle);
+  const djName = escapeHtml(opts.djName);
+  const message = escapeHtml(opts.message);
+  const previewText = escapeHtml(opts.previewText);
 
   // Default = dark mode (mirrors site's :root.theme-dark in globals.css).
   // Light mode opt-in via prefers-color-scheme: light below.

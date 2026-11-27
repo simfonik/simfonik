@@ -154,6 +154,10 @@ export default function AdminNewsletterPage() {
         setUnlockError('Incorrect password.');
         return;
       }
+      if (res.status === 429) {
+        setUnlockError((await res.json()).error);
+        return;
+      }
       if (!res.ok) {
         setUnlockError('Could not load segments. Try again.');
         return;
