@@ -10693,5 +10693,61 @@
       }
     ],
     "series": ["90s-retrospective"]
+  },
+  {
+    "id": "mark-farina-derrick-carter-tape-1",
+    "title": "Tape 1",
+    "released": "1993",
+    "created_date": "2026-11-27T10:35:00",
+    "source": "Tef Foo",
+    "djs": [
+      {
+        "name": "DJ Mark Farina",
+        "slug": "dj-mark-farina"
+      },
+      {
+        "name": "Derrick Carter",
+        "slug": "derrick-carter"
+      }
+    ],
+    "sides": [
+      {
+        "position": "A",
+        "djs": [
+          {
+            "name": "DJ Mark Farina",
+            "slug": "dj-mark-farina"
+          },
+          {
+            "name": "Derrick Carter",
+            "slug": "derrick-carter"
+          }
+        ],
+        "audio_links": [
+          {
+            "url": "https://audio.simfonik.com/tapes/mark-farina-derrick-carter-tape-1/a.mp3"
+          }
+        ],
+        "image": "/media/tapes/mark-farina-derrick-carter-tape-1/sides/a.png"
+      },
+      {
+        "position": "B",
+        "djs": [
+          {
+            "name": "DJ Mark Farina",
+            "slug": "dj-mark-farina"
+          },
+          {
+            "name": "Derrick Carter",
+            "slug": "derrick-carter"
+          }
+        ],
+        "audio_links": [
+          {
+            "url": "https://audio.simfonik.com/tapes/mark-farina-derrick-carter-tape-1/b.mp3"
+          }
+        ]
+      }
+    ]
   }
 ]
