@@ -1,7 +1,7 @@
+import { expireTag } from '@/lib/cache';
 import { sql } from '@/lib/db';
 import { COMMENTS_CACHE_TAG } from '@/lib/comments';
 import { getTapeById } from '@/lib/data';
-import { revalidateTag } from 'next/cache';
 import { sendCommentNotification } from '@/lib/email';
 import { addressOf, overLimit } from '@/lib/rate-limit';
 import { hasLink, readComposed } from '@/lib/track-ids/compose';
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       VALUES (${tapeId}, ${name}, ${authorEmail || null}, ${text}, true)
     `;
 
-    revalidateTag(COMMENTS_CACHE_TAG);
+    expireTag(COMMENTS_CACHE_TAG);
 
     // Best-effort notification — must not fail the request. The
     // implementation in lib/email.ts already swallows its own errors,

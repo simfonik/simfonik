@@ -55,7 +55,7 @@ describe('POST /api/hearts', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ count: 1 });
     expect(ran().some((statement) => statement.startsWith('INSERT INTO hearts'))).toBe(true);
-    expect(revalidateTagMock).toHaveBeenCalledWith('hearts:some-tape');
+    expect(revalidateTagMock).toHaveBeenCalledWith('hearts:some-tape', { expire: 0 });
   });
 
   it('takes a heart back', async () => {

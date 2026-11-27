@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import redirectsData from './data/redirects.json';
 
 const nextConfig: NextConfig = {
+  // Next's dev server would otherwise write an AGENTS.md of its own into web/; the project's is at the root.
+  agentRules: false,
   images: {
     loader: 'custom',
     loaderFile: './lib/imageLoader.ts',

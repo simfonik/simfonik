@@ -1,7 +1,7 @@
+import { expireTag } from '@/lib/cache';
 import { getTapeById } from '@/lib/data';
 import { heartsTag, isComment, setHeart } from '@/lib/hearts';
 import { addressOf, overLimit } from '@/lib/rate-limit';
-import { revalidateTag } from 'next/cache';
 
 // How many hearts one address may give or take back in an hour. Someone reading a long page of comments
 // gives a good many; nobody gives this many.
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     const count = await setHeart(tapeId, target, visitor, on);
-    revalidateTag(heartsTag(tapeId));
+    expireTag(heartsTag(tapeId));
     return Response.json({ count });
   } catch (error) {
     console.error('Error saving a heart:', error);

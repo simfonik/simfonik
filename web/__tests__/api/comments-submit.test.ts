@@ -47,7 +47,7 @@ describe('POST /api/comments/submit', () => {
     const json = await res.json();
     expect(json).toEqual({ success: true, message: 'Comment posted' });
     expect(sendCommentNotificationMock).toHaveBeenCalledOnce();
-    expect(revalidateTagMock).toHaveBeenCalledWith('comments');
+    expect(revalidateTagMock).toHaveBeenCalledWith('comments', { expire: 0 });
   });
 
   it('rejects when the honeypot field is filled (bot signal)', async () => {
@@ -110,7 +110,7 @@ describe('POST /api/comments/submit', () => {
     it('sends no notification: a sitting is many of them', async () => {
       expect((await POST(makeRequest(ids))).status).toBe(200);
       expect(sendCommentNotificationMock).not.toHaveBeenCalled();
-      expect(revalidateTagMock).toHaveBeenCalledWith('comments');
+      expect(revalidateTagMock).toHaveBeenCalledWith('comments', { expire: 0 });
     });
 
     it('is not taken with a web address in a name, and nothing is written', async () => {

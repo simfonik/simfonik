@@ -6,7 +6,7 @@ import { ID_POST, readComposed } from './track-ids/compose';
 export const COMMENTS_CACHE_TAG = 'comments';
 
 // Comments are rare, so cached reads only refresh when a comment is written
-// (the submit and admin routes call revalidateTag) or once a day. Keeping the
+// (the submit and admin routes expire the tag, lib/cache.ts) or once a day. Keeping the
 // database idle between writes is what lets Neon scale to zero.
 const cacheOptions = { tags: [COMMENTS_CACHE_TAG], revalidate: 60 * 60 * 24 };
 

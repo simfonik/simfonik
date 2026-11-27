@@ -1,9 +1,9 @@
+import { expireTag } from '@/lib/cache';
 import { adminCheck, LOCKED_MESSAGE } from '@/lib/admin';
 import { sql } from '@/lib/db';
 import { COMMENTS_CACHE_TAG, findIdPostIds } from '@/lib/comments';
 import { getTapeById } from '@/lib/data';
 import { readComposed } from '@/lib/track-ids/compose';
-import { revalidateTag } from 'next/cache';
 
 /** The password a browser sent with the request (Basic auth), if it sent one. */
 function passwordOf(request: Request): string | null {
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Invalid action' }, { status: 400 });
     }
 
-    revalidateTag(COMMENTS_CACHE_TAG);
+    expireTag(COMMENTS_CACHE_TAG);
 
     return Response.json({ success: true });
   } catch (error) {

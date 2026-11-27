@@ -144,7 +144,7 @@ describe('POST /api/admin/comments', () => {
     const res = await POST(makePost({ action: 'delete', commentId: 42 }, authHeader(ADMIN_PW)));
     expect(res.status).toBe(200);
     expect(sqlMock).toHaveBeenCalledOnce();
-    expect(revalidateTagMock).toHaveBeenCalledWith('comments');
+    expect(revalidateTagMock).toHaveBeenCalledWith('comments', { expire: 0 });
   });
 
   it('rejects an unknown action', async () => {
