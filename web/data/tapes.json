@@ -586,7 +586,124 @@
             "url": "https://audio.simfonik.com/tapes/dj-trance-fester-vol-1/a.mp3"
           }
         ],
-        "image": "/media/tapes/dj-trance-fester-vol-1/sides/a.jpg"
+        "image": "/media/tapes/dj-trance-fester-vol-1/sides/a.jpg",
+        "tracks": [
+          {
+            "artist": "Candle",
+            "title": "The Music Machine",
+            "discogs_url": "https://www.discogs.com/master/150438-Candle-3-The-Music-Machine"
+          },
+          {
+            "artist": "Boyzland & Wagga T",
+            "title": "Coming On Strong",
+            "discogs_url": "https://www.discogs.com/master/4454-Boyzland-Wagga-T-Tribal-Instincts-EP"
+          },
+          {
+            "artist": "Lighter Shade Of Brown",
+            "title": "Latin Active (Latin Pella)",
+            "discogs_url": "https://www.discogs.com/master/139192-A-Lighter-Shade-Of-Brown-Featuring-Teardrop-Shiro-Latin-Active"
+          },
+          {
+            "artist": "Bass Boy",
+            "title": "Let The Bass Be Louder! (In Control Techno Mix)",
+            "discogs_url": "https://www.discogs.com/master/88118-Bass-Boy-Let-The-Bass-Be-Louder"
+          },
+          {
+            "artist": "System W.B.B.S.",
+            "title": "That Gets My Heart Pumpin' (Rave Mix)",
+            "discogs_url": "https://www.discogs.com/release/121605-System-WBBS-That-Gets-My-Heart-Pumpin"
+          },
+          {
+            "artist": "The Criminal Minds",
+            "title": "Re-Baptised By Dub (Selector's Revenge)",
+            "discogs_url": "https://www.discogs.com/master/49515-The-Criminal-Minds-Baptized-By-Dub"
+          },
+          {
+            "artist": "Butsch",
+            "title": "The Cycle",
+            "discogs_url": "https://www.discogs.com/release/258871-Butsch-Teckno-Themes-Volume-One"
+          },
+          {
+            "artist": "Kid Unknown",
+            "title": "Devastating Beat Creator",
+            "discogs_url": "https://www.discogs.com/master/80305-Kid-Unknown-Devastating-Beat-Creator"
+          },
+          {
+            "artist": "Freshtrax",
+            "title": "0831 (£75 A Quarter Line Rental)",
+            "discogs_url": "https://www.discogs.com/release/306311-Freshtrax-The-Vodaphone-You-Have-Called-Has-Not-Responded"
+          },
+          {
+            "artist": "No Artist",
+            "title": "Chilling, Thrilling Sounds Of The Haunted House",
+            "discogs_url": "https://www.discogs.com/master/291260-No-Artist-Chilling-Thrilling-Sounds-Of-The-Haunted-House"
+          },
+          {
+            "artist": "Digital Boy",
+            "title": "1-2-3 Acid! (Percussion Mix)",
+            "discogs_url": "https://www.discogs.com/master/134567-Digital-Boy-1-2-3-Acid"
+          },
+          {
+            "artist": "G Double E",
+            "title": "Asylum Seeker",
+            "discogs_url": "https://www.discogs.com/master/12844-G-Double-E-Asylum-Seeker"
+          },
+          {
+            "artist": "Sperminator",
+            "title": "No Woman Allowed",
+            "discogs_url": "https://www.discogs.com/master/970-Sperminator-No-Woman-Allowed"
+          },
+          {
+            "artist": "Overdog",
+            "title": "Fuck You Up",
+            "discogs_url": "https://www.discogs.com/release/80340-Overdog-Fuck-You-Up"
+          },
+          {
+            "artist": "Mescalinum United",
+            "title": "We Have Arrived (Aphex Twin QQT Mix)",
+            "discogs_url": "https://www.discogs.com/master/6696-Mescalinum-United-We-Have-Arrived-Remixes-By-Aphex-Twin-The-Mover"
+          },
+          {
+            "artist": "Adam X",
+            "title": "Lost In Hell (Remix) (Satanic Ritual Mix)",
+            "discogs_url": "https://www.discogs.com/master/4476-Adam-X-Into-The-Void-EP"
+          },
+          {
+            "artist": "Skyflyer",
+            "title": "Humanoid",
+            "discogs_url": "https://www.discogs.com/master/464555-Skyflyer-Humanoid-EP"
+          },
+          {
+            "artist": "Butsch",
+            "title": "Sex Now",
+            "discogs_url": "https://www.discogs.com/release/258871-Butsch-Teckno-Themes-Volume-One"
+          },
+          {
+            "artist": "Direckt",
+            "title": "I Got Ya (Feeling)",
+            "discogs_url": "https://www.discogs.com/master/285602-Direckt-I-Got-Ya-Feeling"
+          },
+          {
+            "artist": "Macromind",
+            "title": "Stars",
+            "discogs_url": "https://www.discogs.com/master/83947-Macromind-Radioactive-Trash"
+          },
+          {
+            "artist": "The Real Roxanne With Hitman Howie Tee",
+            "title": "(Bang Zoom) Let's Go Go (Extended Version)",
+            "discogs_url": "https://www.discogs.com/master/152993-The-Real-Roxanne-With-Hitman-Howie-Tee-Bang-Zoom-Lets-Go-Go"
+          },
+          {
+            "artist": "Butsch",
+            "title": "The Count",
+            "discogs_url": "https://www.discogs.com/release/258871-Butsch-Teckno-Themes-Volume-One"
+          },
+          {
+            "artist": "Bass Boy",
+            "title": "Let The Bass Be Louder (Stumpin Bass Mix)",
+            "discogs_url": "https://www.discogs.com/master/88118-Bass-Boy-Let-The-Bass-Be-Louder"
+          }
+        ]
       },
       {
         "position": "B",
