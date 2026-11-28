@@ -8,11 +8,18 @@ const FRESH_DAYS = 9;
 const fresh = <T extends RecentComment>(rows: T[]) => (rows.length > 0 && (Date.now() - new Date(rows[0].created_at).getTime()) / 86_400_000 <= FRESH_DAYS ? rows : []);
 
 const label = 'font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]';
+const small = 'font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] tabular-nums';
+// min-h-11: a row whose only text is the heavy type and the small type is a pixel short of the rest.
+const line = 'flex items-baseline gap-3 py-3 min-h-11 hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors';
+const lead = 'font-display text-base leading-none text-[var(--text)] truncate';
+const plain = 'text-sm text-[var(--accent)] truncate';
 
 /**
  * What has lately happened on the tapes: what people have said, and the track IDs they have posted, each in
  * a list of its own, side by side where there is room, so that a sitting of IDs never pushes the talk off
- * the page. A row says who and on which tape; the IDs' rows say how many.
+ * the page. Every row opens in the heavy type: a comment's with who said it, then on which tape; a row of
+ * IDs with the tape's title, then whose tape it is, and how many IDs and whose in the small type (SIM-69).
+ * One person adds most of the IDs, and with the name first that list read as one name down the page.
  */
 export async function RecentActivity() {
   const recent = await getRecentActivity(4);
@@ -32,19 +39,7 @@ export async function RecentActivity() {
   const both = comments.length > 0 && ids.length > 0;
   const names = (title: string) => (shared(title) ? undefined : both ? 'hidden sm:inline lg:hidden xl:inline' : 'hidden sm:inline');
 
-  const row = (entry: RecentComment, href: string, said: string) => (
-    <li key={entry.id}>
-      <Link href={href} className="flex items-baseline gap-3 py-3 hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors">
-        <span className="font-display text-base leading-none text-[var(--text)] truncate">{entry.author_name}</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] shrink-0 tabular-nums">{said}</span>
-        <span className="text-sm text-[var(--accent)] truncate flex-1">
-          <span className={names(entry.tape_title)}>{entry.dj_names} — </span>
-          {entry.tape_title}
-        </span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] shrink-0 tabular-nums">{formatTimeAgo(entry.created_at)}</span>
-      </Link>
-    </li>
-  );
+  const when = (entry: RecentComment) => <span className={`${small} shrink-0`}>{formatTimeAgo(entry.created_at)}</span>;
 
   return (
     <div className={`mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-2${both ? ' grid gap-x-12 gap-y-8 lg:grid-cols-2' : ''}`}>
@@ -61,7 +56,21 @@ export async function RecentActivity() {
               See all →
             </Link>
           </div>
-          <ul>{comments.map((comment) => row(comment, `/tapes/${comment.tape_id}`, 'on'))}</ul>
+          <ul>
+            {comments.map((comment) => (
+              <li key={comment.id}>
+                <Link href={`/tapes/${comment.tape_id}`} className={line}>
+                  <span className={lead}>{comment.author_name}</span>
+                  <span className={`${small} shrink-0`}>on</span>
+                  <span className={`${plain} flex-1`}>
+                    <span className={names(comment.tape_title)}>{comment.dj_names} — </span>
+                    {comment.tape_title}
+                  </span>
+                  {when(comment)}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {ids.length > 0 && (
@@ -69,7 +78,25 @@ export async function RecentActivity() {
           <h2 id="recent-ids-heading" className={`${label} mb-4`}>
             Recent Track IDs
           </h2>
-          <ul>{ids.map((post) => row(post, `/tapes/${post.tape_id}#tracklist`, `${post.count} ${post.count === 1 ? 'ID' : 'IDs'} on`))}</ul>
+          <ul>
+            {ids.map((post) => (
+              <li key={post.id}>
+                <Link href={`/tapes/${post.tape_id}#tracklist`} className={line}>
+                  {/* The title can't be squeezed, only cut at the width of the two together: so the DJs' names are cut short before it is. */}
+                  <span className="flex min-w-0 items-baseline gap-3">
+                    <span className={`${lead} max-w-full shrink-0`}>{post.tape_title}</span>
+                    <span className={`${plain} ${names(post.tape_title) ?? ''}`}>{post.dj_names}</span>
+                  </span>
+                  <span className={`${small} shrink-0`}>
+                    {post.count} {post.count === 1 ? 'ID' : 'IDs'}
+                  </span>
+                  {/* Whose IDs they are has what room the tape leaves, so it is the first to be cut short. Its margin makes the gap a word space: the count and the name read as one phrase. */}
+                  <span className={`${small} truncate flex-1 -ml-1`}>by {post.author_name}</span>
+                  {when(post)}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>
