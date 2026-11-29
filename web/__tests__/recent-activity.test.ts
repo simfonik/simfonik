@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { credits, heldRows, newestIsIds, tapeNews, type Posted, type TapeNews } from '@/lib/recent-activity';
+import { PHONE_ROWS, credits, heldRows, newestIsIds, tapeNews, type Posted, type TapeNews } from '@/lib/recent-activity';
 import { composeId, composeRemoval } from '@/lib/track-ids/compose';
 
 const NOW = Date.parse('2026-11-29T12:00:00Z');
@@ -110,6 +110,29 @@ describe('the tapes the home page has room for', () => {
     // Three tapes have both, so they hold all six places between them and three are left over.
     const tapes = [news(1, 1, 'both'), news(2, 2, 'both'), news(3, 3, 'both'), news(4, 4, 'ids'), news(5, 5, 'talk'), news(6, 6, 'ids'), news(7, 7, 'talk')];
     expect(shown(tapes)).toEqual(['tape-1', 'tape-2', 'tape-3', 'tape-4', 'tape-5', 'tape-6']);
+  });
+});
+
+describe('the tapes a phone has room for', () => {
+  const phone = (tapes: TapeNews[]) => heldRows(tapes, PHONE_ROWS).map((tape) => tape.tape_id);
+
+  it('are four, with a row kept for each of the two newest commented tapes and the two with the newest IDs', () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7].map((n) => news(n, n, 'ids'));
+    expect(phone([...ids, news(8, 50, 'talk'), news(9, 60, 'talk'), news(10, 70, 'talk')])).toEqual(['tape-1', 'tape-2', 'tape-8', 'tape-9']);
+    const talk = [1, 2, 3, 4, 5, 6, 7].map((n) => news(n, n, 'talk'));
+    expect(phone([...talk, news(8, 50, 'ids'), news(9, 60, 'ids'), news(10, 70, 'ids')])).toEqual(['tape-1', 'tape-2', 'tape-8', 'tape-9']);
+  });
+
+  it('are always among the six, whatever the mix of comments and IDs', () => {
+    const kinds = ['ids', 'talk', 'both'] as const;
+    // Every arrangement of the three kinds over nine tapes, newest first: 19,683 home pages.
+    for (let mix = 0; mix < 3 ** 9; mix++) {
+      const tapes = Array.from({ length: 9 }, (_, n) => news(n + 1, n + 1, kinds[Math.floor(mix / 3 ** n) % 3]));
+      const six = new Set(shown(tapes));
+      const four = phone(tapes);
+      expect(four).toHaveLength(4);
+      expect(four.filter((id) => !six.has(id))).toEqual([]);
+    }
   });
 });
 

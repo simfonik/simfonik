@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getRecentNews } from '../lib/comments';
 import imageLoader from '../lib/imageLoader';
-import { credits, heldRows, newestIsIds } from '../lib/recent-activity';
+import { PHONE_ROWS, credits, heldRows, newestIsIds } from '../lib/recent-activity';
 import { formatTimeAgo } from '../lib/time-utils';
 
 const label = 'font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]';
@@ -16,12 +16,15 @@ const whole = (name: string) => (name.length <= WHOLE ? name.replace(/ /g, ' ')
  * and whose tape it is, then what is new on it and whose that is, "46 IDs by …" and "1 comment by …", each
  * with its own credit. Nothing here is cut short to fit: a long title, the DJs' names and the credits go to
  * another line instead, the credits to two at the most. Which tapes have a row is lib/recent-activity.ts's
- * business. From `lg` up the rows are two columns, each read downwards. "All activity" goes to the Recent
+ * business: six of them, and four on a phone. From `lg` up the rows are two columns, each read downwards. "All activity" goes to the Recent
  * Activity page (SIM-71), which tells everything, comments and IDs, in order of time.
  */
 export async function RecentActivity() {
-  const tapes = heldRows(await getRecentNews());
+  const news = await getRecentNews();
+  const tapes = heldRows(news);
   if (tapes.length === 0) return null;
+  // A phone has room for four of the six: the rest are left out below `sm`.
+  const onPhone = new Set(heldRows(news, PHONE_ROWS).map((tape) => tape.tape_id));
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-2">
@@ -39,7 +42,7 @@ export async function RecentActivity() {
         </div>
         <ul className="grid gap-x-12 lg:grid-flow-col lg:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(tapes.length / 2)}, auto)` }}>
           {tapes.map((tape) => (
-            <li key={tape.tape_id} className="min-w-0">
+            <li key={tape.tape_id} className={`min-w-0${onPhone.has(tape.tape_id) ? '' : ' max-sm:hidden'}`}>
               <Link
                 href={`/tapes/${tape.tape_id}${newestIsIds(tape) ? '#tracklist' : '#comments'}`}
                 className="flex items-start gap-3 py-2.5 sm:items-center hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors"

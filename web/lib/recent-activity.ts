@@ -5,10 +5,9 @@ import { readComposed } from './track-ids/compose';
 
 /** How long a comment or a post of IDs is news. The home page tells of nothing older. */
 export const NEWS_DAYS = 9;
-/** Rows on the home page. */
-const ROWS = 6;
-/** Rows the newest comments are sure of, and as many again for the newest IDs. */
-const HELD = 3;
+/** Rows on the home page, and on a phone, where six would fill the first screen and hide the tapes below (SIM-72). */
+export const ROWS = 6;
+export const PHONE_ROWS = 4;
 /** Names given in a line of credit; anyone further is counted. */
 const NAMED = 2;
 
@@ -114,19 +113,20 @@ export function tapeNews(posts: Posted[], now: number): TapeNews[] {
 }
 
 /**
- * The tapes the home page has room for, the newest first. The three most lately commented on and the three
- * with the newest IDs are sure of a row, so that a run of one never pushes the other off the page; the rows
- * left over go to whatever is newest.
+ * The tapes there is room for in so many `rows`, the newest first. Half the rows are sure to go to the
+ * tapes most lately commented on and half to those with the newest IDs (three and three of six, two and
+ * two of a phone's four), so that a run of one never pushes the other off the page; the rows left over go
+ * to whatever is newest. The tapes of fewer rows are always among the tapes of more.
  */
-export function heldRows(tapes: TapeNews[]): TapeNews[] {
+export function heldRows(tapes: TapeNews[], rows = ROWS): TapeNews[] {
   const newest = (key: 'talked' | 'found') =>
     tapes
       .filter((tape) => tape[key])
       .sort((a, b) => b[key]!.localeCompare(a[key]!))
-      .slice(0, HELD);
+      .slice(0, rows / 2);
   const kept = new Set([...newest('talked'), ...newest('found')]);
   for (const tape of tapes) {
-    if (kept.size >= ROWS) break;
+    if (kept.size >= rows) break;
     kept.add(tape);
   }
   return tapes.filter((tape) => kept.has(tape));
