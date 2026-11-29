@@ -15,10 +15,12 @@ interface TapeGalleryWithSearchProps {
   tapes: TapeWithCover[];
 }
 
-/** Tapes in the page as it is sent. */
-const FIRST = 6;
+/** Tapes in the page as it is sent. Twelve, as STEP is, fills the last row at two, three and four columns. */
+const FIRST = 12;
 /** Tapes added each time the end of the list comes near. */
 const STEP = 12;
+/** Covers loaded ahead of the rest: the first row at its widest. */
+const FIRST_ROW = 4;
 
 type Kept = { count: number; query: string };
 
@@ -35,7 +37,7 @@ const never = () => () => {};
 export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
   // Coming Back from a tape, the list is put up at the length and with the search it had, in its first
   // render, so the browser can put the page back where it was left. Not while React is attaching to the page
-  // the server sent: that page has the first six, and the two must agree.
+  // the server sent: that page has the first twelve, and the two must agree.
   const attaching = useSyncExternalStore(never, () => false, () => true);
   const [start] = useState<Kept>(() => (attaching ? null : kept()) ?? { count: FIRST, query: '' });
   const [inputValue, setInputValue] = useState(start.query);
@@ -97,7 +99,7 @@ export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)]">
             Mixtapes
           </h1>
-          <div className="search-field w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.333rem)] relative pb-1 border-b-[1.5px] border-[var(--text)] flex items-center gap-2">
+          <div className="search-field w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.333rem)] xl:w-[calc(25%-1.5rem)] relative pb-1 border-b-[1.5px] border-[var(--text)] flex items-center gap-2">
             <svg
               className="w-4 h-4 flex-shrink-0 text-[var(--muted)]"
               fill="none"
@@ -125,9 +127,9 @@ export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
       </div>
 
       {/* Tape grid */}
-      <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleTapes.map((tape, index) => {
-          const isAboveFold = index < 3;
+          const isAboveFold = index < FIRST_ROW;
           return (
             <article key={tape.id} className="relative cursor-pointer">
               <Link
@@ -142,7 +144,8 @@ export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
                   alt={`${tape.title} mixtape cover`}
                   fill
                   priority={isAboveFold}
-                  className={`object-contain ${tape.coverImage.includes('/generated/placeholders/') ? 'scale-90' : ''}`}
+                  // A cover rests on the bottom of its box, so every caption is as far under its cover as the next.
+                  className={`object-contain object-bottom ${tape.coverImage.includes('/generated/placeholders/') ? 'origin-bottom scale-90' : ''}`}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                 />
               </div>
@@ -156,7 +159,7 @@ export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
                   </span>
                 )}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl leading-[1.05] text-[var(--text)] mb-3 pointer-events-none">
+              <h2 className="font-display text-2xl sm:text-3xl xl:text-2xl leading-[1.05] text-[var(--text)] mb-3 pointer-events-none">
                 {tape.title}
               </h2>
               <div className="flex flex-wrap gap-2 relative z-20">
