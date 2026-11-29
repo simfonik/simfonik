@@ -1,104 +1,85 @@
 import Link from 'next/link';
-import { getRecentActivity, type RecentComment } from '../lib/comments';
-import { getAllTapes } from '../lib/data';
+import { getRecentNews } from '../lib/comments';
+import imageLoader from '../lib/imageLoader';
+import { credits, heldRows, newestIsIds } from '../lib/recent-activity';
 import { formatTimeAgo } from '../lib/time-utils';
-
-// Hide a list if its newest entry is older than this — keeps the homepage from advertising stale activity.
-const FRESH_DAYS = 9;
-const fresh = <T extends RecentComment>(rows: T[]) => (rows.length > 0 && (Date.now() - new Date(rows[0].created_at).getTime()) / 86_400_000 <= FRESH_DAYS ? rows : []);
 
 const label = 'font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]';
 const small = 'font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)] tabular-nums';
-// min-h-11: a row whose only text is the heavy type and the small type is a pixel short of the rest.
-const line = 'flex items-baseline gap-3 py-3 min-h-11 hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors';
-const lead = 'font-display text-base leading-none text-[var(--text)] truncate';
-const plain = 'text-sm text-[var(--accent)] truncate';
+
+// A name this short stays on one line; a longer one breaks where it must, as any words do.
+const WHOLE = 22;
+const whole = (name: string) => (name.length <= WHOLE ? name.replace(/ /g, ' ') : name);
 
 /**
- * What has lately happened on the tapes: what people have said, and the track IDs they have posted, each in
- * a list of its own, side by side where there is room, so that a sitting of IDs never pushes the talk off
- * the page. Every row opens in the heavy type: a comment's with who said it, then on which tape; a row of
- * IDs with the tape's title, then whose tape it is, and how many IDs and whose in the small type (SIM-69).
- * One person adds most of the IDs, and with the name first that list read as one name down the page.
+ * What has lately happened on the tapes, a row to a tape (SIM-70): its cover, its title in the heavy type
+ * and whose tape it is, then what is new on it and whose that is, "46 IDs by …" and "1 comment by …", each
+ * with its own credit. Nothing here is cut short to fit: a long title, the DJs' names and the credits go to
+ * another line instead, the credits to two at the most. Which tapes have a row is lib/recent-activity.ts's
+ * business. From `lg` up the rows are two columns, each read downwards.
  */
 export async function RecentActivity() {
-  const recent = await getRecentActivity(4);
-  const comments = fresh(recent.comments);
-  const ids = fresh(recent.ids);
-  if (comments.length === 0 && ids.length === 0) return null;
-
-  // Titles that more than one tape carries ("Untitled", "The California Project") don't say which tape on
-  // their own, so where there is room for the title only, those rows keep the DJ names too.
-  const titled = new Map<string, number>();
-  for (const tape of getAllTapes()) {
-    const title = tape.title.trim().toLowerCase();
-    titled.set(title, (titled.get(title) ?? 0) + 1);
-  }
-  const shared = (title: string) => (titled.get(title.trim().toLowerCase()) ?? 0) > 1;
-  // Two lists share the width from `lg` up, and each row then has about what a row has on a small tablet.
-  const both = comments.length > 0 && ids.length > 0;
-  const names = (title: string) => (shared(title) ? undefined : both ? 'hidden sm:inline lg:hidden xl:inline' : 'hidden sm:inline');
-
-  const when = (entry: RecentComment) => <span className={`${small} shrink-0`}>{formatTimeAgo(entry.created_at)}</span>;
+  const tapes = heldRows(await getRecentNews());
+  if (tapes.length === 0) return null;
 
   return (
-    <div className={`mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-2${both ? ' grid gap-x-12 gap-y-8 lg:grid-cols-2' : ''}`}>
-      {comments.length > 0 && (
-        <section aria-labelledby="recent-comments-heading" className="min-w-0">
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 id="recent-comments-heading" className={label}>
-              Recent Comments
-            </h2>
-            <Link
-              href="/comments"
-              className="relative font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] underline-offset-4 hover:underline before:absolute before:-inset-x-2 before:-inset-y-[15px] before:content-['']"
-            >
-              See all →
-            </Link>
-          </div>
-          <ul>
-            {comments.map((comment) => (
-              <li key={comment.id}>
-                <Link href={`/tapes/${comment.tape_id}`} className={line}>
-                  <span className={lead}>{comment.author_name}</span>
-                  <span className={`${small} shrink-0`}>on</span>
-                  <span className={`${plain} flex-1`}>
-                    <span className={names(comment.tape_title)}>{comment.dj_names} — </span>
-                    {comment.tape_title}
-                  </span>
-                  {when(comment)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {ids.length > 0 && (
-        <section aria-labelledby="recent-ids-heading" className="min-w-0">
-          <h2 id="recent-ids-heading" className={`${label} mb-4`}>
-            Recent Track IDs
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-2">
+      <section aria-labelledby="recent-activity-heading">
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 id="recent-activity-heading" className={label}>
+            Recent Activity
           </h2>
-          <ul>
-            {ids.map((post) => (
-              <li key={post.id}>
-                <Link href={`/tapes/${post.tape_id}#tracklist`} className={line}>
-                  {/* The title can't be squeezed, only cut at the width of the two together: so the DJs' names are cut short before it is. */}
-                  <span className="flex min-w-0 items-baseline gap-3">
-                    <span className={`${lead} max-w-full shrink-0`}>{post.tape_title}</span>
-                    <span className={`${plain} ${names(post.tape_title) ?? ''}`}>{post.dj_names}</span>
+          <Link
+            href="/comments"
+            className="relative font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] underline-offset-4 hover:underline before:absolute before:-inset-x-2 before:-inset-y-[15px] before:content-['']"
+          >
+            All comments →
+          </Link>
+        </div>
+        <ul className="grid gap-x-12 lg:grid-flow-col lg:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(tapes.length / 2)}, auto)` }}>
+          {tapes.map((tape) => (
+            <li key={tape.tape_id} className="min-w-0">
+              <Link
+                href={`/tapes/${tape.tape_id}${newestIsIds(tape) ? '#tracklist' : ''}`}
+                className="flex items-start gap-3 py-2.5 sm:items-center hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors"
+              >
+                <span className="mt-0.5 block h-10 w-[60px] shrink-0 sm:mt-0 sm:h-12 sm:w-[72px]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageLoader({ src: tape.cover, width: 400 })}
+                    alt=""
+                    width={72}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
+                    className={`h-full w-full object-contain${tape.cover.includes('/generated/placeholders/') ? ' scale-90' : ''}`}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-3">
+                    <span className="min-w-0 flex-1 break-words">
+                      {/* leading-tight: at the height of its own size the heavy type's descenders are cut off. */}
+                      {/* The space is for a screen reader and a copy of the row; with the margin it makes the gap the eye sees. */}
+                      <span className="mr-2 font-display text-base leading-tight text-[var(--text)]">{tape.title}</span>{' '}
+                      {/* The DJs go to a line of their own, whole, rather than break in the middle of a name. */}
+                      <span className="inline-block max-w-full text-sm text-[var(--accent)]">{tape.djs}</span>
+                    </span>
+                    <span className={`${small} shrink-0`}>{formatTimeAgo(tape.at)}</span>
                   </span>
-                  <span className={`${small} shrink-0`}>
-                    {post.count} {post.count === 1 ? 'ID' : 'IDs'}
+                  <span className={`${small} mt-1 flex flex-wrap gap-x-4 gap-y-1`}>
+                    {credits(tape).map(({ what, people, more }) => (
+                      <span key={what} className="line-clamp-2 max-w-full break-words">
+                        {what} by {people.map(whole).join(', ')}
+                        {more > 0 && ` +${more}`}
+                      </span>
+                    ))}
                   </span>
-                  {/* Whose IDs they are has what room the tape leaves, so it is the first to be cut short. Its margin makes the gap a word space: the count and the name read as one phrase. */}
-                  <span className={`${small} truncate flex-1 -ml-1`}>by {post.author_name}</span>
-                  {when(post)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

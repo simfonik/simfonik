@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // ISR. A new comment purges this page through the comments cache tag, so the
-// interval only refreshes the relative timestamps in Recent Comments.
+// interval only refreshes the relative timestamps in Recent Activity.
 export const revalidate = 3600;
 
 export default async function Home() {

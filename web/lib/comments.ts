@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { sql } from './db';
 import { getTapeById } from './data';
+import { NEWS_DAYS, tapeNews, type TapeNews } from './recent-activity';
 import { ID_POST, readComposed } from './track-ids/compose';
 
 export const COMMENTS_CACHE_TAG = 'comments';
@@ -17,18 +18,6 @@ export type TapeComment = {
   content: string;
   created_at: string;
 };
-
-export type RecentComment = {
-  id: number;
-  tape_id: string;
-  author_name: string;
-  created_at: string;
-  tape_title: string;
-  dj_names: string;
-};
-
-/** A post of track IDs made on a tape's page (lib/track-ids/compose.ts), for the home page: who, on which tape, and how many. */
-export type RecentIds = RecentComment & { count: number };
 
 export type PaginatedComment = {
   id: number;
@@ -75,34 +64,21 @@ export async function findIdPostIds(all = false): Promise<number[]> {
 
 const fetchIdPostIds = unstable_cache(() => findIdPostIds(), ['id-post-ids'], cacheOptions);
 
-// The newest of each kind, talk and posts of track IDs, so that a run of one never crowds out the other.
-const fetchRecentTalk = unstable_cache(
-  async (limit: number, idPosts: number[]) => {
+// Everything posted in the days the home page counts as news, talk and posts of track IDs alike. A busy
+// nine days is a few hundred posts; the limit is only there so that a flood can't make the read a big one.
+const NEWS_READ = 2000;
+const fetchNews = unstable_cache(
+  async () => {
     const { rows } = await sql`
       SELECT id, tape_id, author_name, content, created_at
       FROM comments
-      WHERE approved = true AND NOT (id = ANY(${idPosts}::int[]))
+      WHERE approved = true AND created_at > now() - make_interval(days => ${NEWS_DAYS}::int)
       ORDER BY created_at DESC
-      LIMIT ${limit}
+      LIMIT ${NEWS_READ}
     `;
     return rows as TapeComment[];
   },
-  ['recent-talk'],
-  cacheOptions
-);
-
-const fetchRecentIdPosts = unstable_cache(
-  async (limit: number, idPosts: number[]) => {
-    const { rows } = await sql`
-      SELECT id, tape_id, author_name, content, created_at
-      FROM comments
-      WHERE approved = true AND id = ANY(${idPosts}::int[])
-      ORDER BY created_at DESC
-      LIMIT ${limit}
-    `;
-    return rows as TapeComment[];
-  },
-  ['recent-id-posts'],
+  ['recent-news'],
   cacheOptions
 );
 
@@ -136,50 +112,13 @@ const fetchPaginatedRows = unstable_cache(
   cacheOptions
 );
 
-// How many posts of IDs are looked at for the home page: one sitting at one tape is often dozens of posts.
-const ID_POSTS_READ = 100;
-// Posts by one person on one tape are one sitting while no more than this lies between one and the next.
-const SITTING_GAP = 12 * 60 * 60 * 1000;
-
-/**
- * The newest of what has been said and the newest track IDs, `each` rows of each at the most, for the home
- * page. One person's posts of IDs on one tape, made within hours of each other, are one row, at the time of
- * the newest, with the IDs of all of them counted: a sitting is told once. A post that only takes marks away is no news and is left out.
- */
-export async function getRecentActivity(each = 4): Promise<{ comments: RecentComment[]; ids: RecentIds[] }> {
+/** What is lately new on the tapes, for the home page (lib/recent-activity.ts). Nothing, if the database can't be read. */
+export async function getRecentNews(): Promise<TapeNews[]> {
   try {
-    const idPosts = await fetchIdPostIds();
-    const [talk, posts] = await Promise.all([fetchRecentTalk(each, idPosts), fetchRecentIdPosts(ID_POSTS_READ, idPosts)]);
-    const comments: RecentComment[] = [];
-    const ids: RecentIds[] = [];
-    const sittings = new Map<string, { row: RecentIds; earliest: number }>();
-    for (const comment of [...talk, ...posts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())) {
-      const tape = getTapeById(comment.tape_id);
-      if (!tape) continue;
-      // Truncate DJ names for display: show first 2 DJs + "..." if more
-      const djNames = tape.djs.length > 2 ? `${tape.djs[0].name}, ${tape.djs[1].name}, ...` : tape.djs.map((dj) => dj.name).join(', ');
-      const row = { id: comment.id, tape_id: comment.tape_id, author_name: comment.author_name, created_at: comment.created_at, tape_title: tape.title, dj_names: djNames };
-      const post = readComposed(comment.content, tape.sides.map((side) => side.position));
-      const count = post?.filter((id) => !id.gone).length;
-      if (!post) comments.push(row);
-      else if (count) {
-        const key = `${comment.author_name}\n${comment.tape_id}`;
-        const at = new Date(comment.created_at).getTime();
-        const sitting = sittings.get(key);
-        if (sitting && sitting.earliest - at <= SITTING_GAP) {
-          sitting.row.count += count;
-          sitting.earliest = at;
-        } else {
-          const first = { ...row, count };
-          sittings.set(key, { row: first, earliest: at });
-          ids.push(first);
-        }
-      }
-    }
-    return { comments: comments.slice(0, each), ids: ids.slice(0, each) };
+    return tapeNews(await fetchNews(), Date.now());
   } catch (error) {
     console.error('Error fetching recent activity:', error);
-    return { comments: [], ids: [] };
+    return [];
   }
 }
 
