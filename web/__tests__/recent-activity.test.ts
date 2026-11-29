@@ -57,6 +57,18 @@ describe('what is new on the tapes', () => {
     expect(tape.ids).toBe(2);
   });
 
+  it('counts an ID posted again at the same place once: the second is a correction', () => {
+    const [tape] = tapeNews([post(TAPE_1, 'Josh McClintock', 2, id(60)), post(TAPE_1, 'Josh McClintock', 1, id(60)), post(TAPE_1, 'Josh McClintock', 3, id(120))], NOW);
+    expect(tape).toMatchObject({ ids: 2, found: ago(1) });
+  });
+
+  it('does not count an ID its writer took away afterwards, and a tape with nothing left standing has no news', () => {
+    const taken = [post(TAPE_1, 'simfonik', 5, id(60)), post(TAPE_1, 'simfonik', 1, composeRemoval({ position: 'A', time: 60 }))];
+    expect(tapeNews(taken, NOW)).toEqual([]);
+    const [tape] = tapeNews([...taken, post(TAPE_1, 'Dazzler', 4, 'Hello.')], NOW);
+    expect(tape).toMatchObject({ ids: 0, comments: 1, found: null, idPeople: [] });
+  });
+
   it('reads the time whether the database gives a date or the cache gives its text', () => {
     const [tape] = tapeNews([{ tape_id: FESTER, author_name: 'simfonik', content: 'Hello.', created_at: new Date(NOW - HOUR) }], NOW);
     expect(tape.at).toBe(ago(1));

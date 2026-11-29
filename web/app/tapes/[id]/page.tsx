@@ -431,8 +431,8 @@ export default async function Page({ params }: Props) {
       {/* The tracklist: the tape's own, a list kept in the comments, and the IDs, as one list. */}
       <Tracklist />
 
-      {/* Comments */}
-      <section className="border-t-[1.5px] border-[var(--border)] pt-14 mt-16">
+      {/* Comments. The home page and the Recent Activity page send a reader here for a comment. */}
+      <section id="comments" className="scroll-mt-4 border-t-[1.5px] border-[var(--border)] pt-14 mt-16">
         <div className="max-w-3xl">
           <h2 className="font-display text-4xl sm:text-5xl leading-[0.95] text-[var(--text)] mb-8">
             Comments

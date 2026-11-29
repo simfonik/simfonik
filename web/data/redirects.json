@@ -1,5 +1,10 @@
 [
   {
+    "source": "/comments",
+    "destination": "/activity?show=comments",
+    "permanent": true
+  },
+  {
     "source": "/2008/04/aldo-bender-happy-wednesdays",
     "destination": "/tapes/aldo-bender-happy-wednesdays",
     "permanent": true

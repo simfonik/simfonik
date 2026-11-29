@@ -39,12 +39,31 @@ export type TapeNews = {
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
+ * The IDs of a post that stand, given the places its writer has spoken of in newer posts (`seen`, which
+ * this adds to). The newest word on a place is the one that counts: an ID posted again there is a
+ * correction and not another ID, and a place cleared afterwards holds none.
+ */
+export function standing<T extends { side: number; start: number; gone: boolean }>(seen: Set<string>, ids: T[]): T[] {
+  const stand: T[] = [];
+  for (const id of ids) {
+    const place = `${id.side}:${id.start}`;
+    if (seen.has(place)) continue;
+    seen.add(place);
+    if (!id.gone) stand.push(id);
+  }
+  return stand;
+}
+
+/**
  * The tapes that have news, the newest first, from the comments posted on them. A post of IDs counts for
- * the IDs it adds; one that only takes marks away is no news. `now` is the time, in milliseconds.
+ * the IDs of it that stand; one that only takes marks away, or only says again what a newer post has
+ * said, is no news. `now` is the time, in milliseconds.
  */
 export function tapeNews(posts: Posted[], now: number): TapeNews[] {
   const tapes = new Map<string, TapeNews>();
   const added = new Map<string, Map<string, number>>();
+  // The places each person has spoken of on each tape, in the posts read so far.
+  const spoken = new Map<string, Set<string>>();
   const dated = posts.map((post) => ({ ...post, at: new Date(post.created_at) })).sort((a, b) => b.at.getTime() - a.at.getTime());
   for (const post of dated) {
     if (now - post.at.getTime() > NEWS_DAYS * DAY) continue;
@@ -54,7 +73,9 @@ export function tapeNews(posts: Posted[], now: number): TapeNews[] {
       post.content,
       tape.sides.map((side) => side.position),
     );
-    const count = ids ? ids.filter((id) => !id.gone).length : 0;
+    const whose = `${tape.id}\n${post.author_name}`;
+    if (ids && !spoken.has(whose)) spoken.set(whose, new Set());
+    const count = ids ? standing(spoken.get(whose)!, ids).length : 0;
     if (ids && count === 0) continue;
 
     const at = post.at.toISOString();
@@ -124,5 +145,5 @@ export function credits(tape: TapeNews): { what: string; people: string[]; more:
   return [...(ids ? [line(ids, tape.idPeople)] : []), ...(talk ? [line(talk, tape.commentPeople)] : [])];
 }
 
-/** Whether the newest thing on the tape is IDs: a row then goes to the tape's tracklist, not to the top of its page. */
+/** Whether the newest thing on the tape is IDs: a row then goes to the tape's tracklist, and to its comments if not. */
 export const newestIsIds = (tape: TapeNews) => tape.found !== null && (tape.talked === null || tape.found > tape.talked);

@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { entries, paged, shown, threads, viewed, type Post, type ThreadShown, type View } from './activity';
 import { sql } from './db';
 import { getTapeById } from './data';
 import { NEWS_DAYS, tapeNews, type TapeNews } from './recent-activity';
@@ -19,17 +20,6 @@ export type TapeComment = {
   created_at: string;
 };
 
-export type PaginatedComment = {
-  id: number;
-  tape_id: string;
-  author_name: string;
-  content: string;
-  created_at: string;
-  tape_title: string;
-  dj_names: string;
-  tape_year: string;
-};
-
 export const getTapeComments = unstable_cache(
   async (tapeId: string): Promise<TapeComment[]> => {
     const { rows } = await sql`
@@ -44,16 +34,13 @@ export const getTapeComments = unstable_cache(
   cacheOptions
 );
 
-// The comments page lists what people have said. Posts of track IDs are on each tape's page, in its tracklist
-// and that tracklist's history, and are left out of it: exactly those the reader takes for IDs. The database
-// finds the comments that may be (`ID_POST`), and each is then put to the reader's own test on its own tape,
-// so that a comment which only looks like one (a time and a name on a tape with sides, and no side said) is
-// never left out of the talk.
-/** The ids of the comments that are posts of track IDs: the approved ones, or with `all` every one (for the admin). */
-export async function findIdPostIds(all = false): Promise<number[]> {
-  const { rows } = all
-    ? await sql`SELECT id, tape_id, content FROM comments WHERE content ~* ${ID_POST}`
-    : await sql`SELECT id, tape_id, content FROM comments WHERE approved = true AND content ~* ${ID_POST}`;
+// Posts of track IDs are comments too, and the admin's list tells them from the talk: the database finds
+// the comments that may be posts of IDs (`ID_POST`), and each is then put to the reader's own test on its
+// own tape, so that a comment which only looks like one (a time and a name on a tape with sides, and no
+// side said) is never taken for one.
+/** The ids of the comments that are posts of track IDs, approved or not. */
+export async function findIdPostIds(): Promise<number[]> {
+  const { rows } = await sql`SELECT id, tape_id, content FROM comments WHERE content ~* ${ID_POST}`;
   return (rows as Pick<TapeComment, 'id' | 'tape_id' | 'content'>[])
     .filter((comment) => {
       const tape = getTapeById(comment.tape_id);
@@ -61,8 +48,6 @@ export async function findIdPostIds(all = false): Promise<number[]> {
     })
     .map((comment) => comment.id);
 }
-
-const fetchIdPostIds = unstable_cache(() => findIdPostIds(), ['id-post-ids'], cacheOptions);
 
 // Everything posted in the days the home page counts as news, talk and posts of track IDs alike. A busy
 // nine days is a few hundred posts; the limit is only there so that a flood can't make the read a big one.
@@ -82,33 +67,24 @@ const fetchNews = unstable_cache(
   cacheOptions
 );
 
-const fetchApprovedCount = unstable_cache(
-  async (idPosts: number[]) => {
-    const { rows } = await sql`
-      SELECT COUNT(*) as count
-      FROM comments
-      WHERE approved = true AND NOT (id = ANY(${idPosts}::int[]))
-    `;
-    return parseInt(rows[0].count);
+// The Recent Activity page (lib/activity.ts). Every approved comment is read once and what is kept is small:
+// who, on which tape, when, and which comments each thing was read from. What the comments on one page say
+// is read when that page is asked for.
+const fetchActivityIndex = unstable_cache(
+  async () => {
+    const { rows } = await sql`SELECT id, tape_id, author_name, content, created_at FROM comments WHERE approved = true ORDER BY created_at DESC`;
+    return entries(rows as Post[]);
   },
-  ['approved-comment-count'],
+  ['activity-index'],
   cacheOptions
 );
 
-const fetchPaginatedRows = unstable_cache(
-  async (page: number, perPage: number, idPosts: number[]) => {
-    const offset = (page - 1) * perPage;
-    const { rows } = await sql`
-      SELECT id, tape_id, author_name, content, created_at
-      FROM comments
-      WHERE approved = true AND NOT (id = ANY(${idPosts}::int[]))
-      ORDER BY created_at DESC
-      LIMIT ${perPage}
-      OFFSET ${offset}
-    `;
-    return rows as TapeComment[];
+const fetchContents = unstable_cache(
+  async (ids: number[]) => {
+    const { rows } = await sql`SELECT id, content FROM comments WHERE approved = true AND id = ANY(${ids}::int[])`;
+    return rows as Pick<TapeComment, 'id' | 'content'>[];
   },
-  ['paginated-comments'],
+  ['activity-contents'],
   cacheOptions
 );
 
@@ -122,51 +98,15 @@ export async function getRecentNews(): Promise<TapeNews[]> {
   }
 }
 
-export async function getPaginatedComments(page = 1, perPage = 30) {
+/** One page of the Recent Activity page: its threads, and which page it is of how many. An empty page marked `failed`, if the database can't be read. */
+export async function getActivity(view: View, asked: number): Promise<{ threads: ThreadShown[]; page: number; total: number; failed?: true }> {
   try {
-    const idPosts = await fetchIdPostIds();
-    const total = await fetchApprovedCount(idPosts);
-    const totalPages = Math.ceil(total / perPage);
-
-    // Pages past the end are a cache key per request; answer them from the
-    // (single, cached) count instead of running a query for each.
-    const rows = page > totalPages ? [] : await fetchPaginatedRows(page, perPage, idPosts);
-
-    // Enrich with tape data
-    const enrichedComments = rows.map((comment) => {
-      const tape = getTapeById(comment.tape_id);
-      
-      if (!tape) {
-        return null;
-      }
-
-      const djNames = tape.djs.map(dj => dj.name).join(', ');
-
-      return {
-        id: comment.id,
-        tape_id: comment.tape_id,
-        author_name: comment.author_name,
-        content: comment.content,
-        created_at: comment.created_at,
-        tape_title: tape.title,
-        dj_names: djNames,
-        tape_year: tape.released,
-      };
-    }).filter((comment): comment is PaginatedComment => comment !== null);
-
-    return {
-      comments: enrichedComments,
-      total,
-      totalPages,
-      currentPage: page,
-    };
+    const { rows, page, total } = paged(threads(viewed(await fetchActivityIndex(), view)), asked);
+    const ids = rows.flatMap((thread) => thread.entries.flatMap((entry) => entry.posts));
+    const contents = new Map((ids.length ? await fetchContents(ids) : []).map((post) => [post.id, post.content]));
+    return { threads: rows.map((thread) => shown(thread, contents)).filter((thread) => thread !== null), page, total };
   } catch (error) {
-    console.error('Error fetching paginated comments:', error);
-    return {
-      comments: [],
-      total: 0,
-      totalPages: 0,
-      currentPage: page,
-    };
+    console.error('Error fetching activity:', error);
+    return { threads: [], page: 1, total: 1, failed: true };
   }
 }

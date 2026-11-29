@@ -16,7 +16,8 @@ const whole = (name: string) => (name.length <= WHOLE ? name.replace(/ /g, ' ')
  * and whose tape it is, then what is new on it and whose that is, "46 IDs by …" and "1 comment by …", each
  * with its own credit. Nothing here is cut short to fit: a long title, the DJs' names and the credits go to
  * another line instead, the credits to two at the most. Which tapes have a row is lib/recent-activity.ts's
- * business. From `lg` up the rows are two columns, each read downwards.
+ * business. From `lg` up the rows are two columns, each read downwards. "All activity" goes to the Recent
+ * Activity page (SIM-71), which tells everything, comments and IDs, in order of time.
  */
 export async function RecentActivity() {
   const tapes = heldRows(await getRecentNews());
@@ -30,17 +31,17 @@ export async function RecentActivity() {
             Recent Activity
           </h2>
           <Link
-            href="/comments"
+            href="/activity"
             className="relative font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] underline-offset-4 hover:underline before:absolute before:-inset-x-2 before:-inset-y-[15px] before:content-['']"
           >
-            All comments →
+            All activity →
           </Link>
         </div>
         <ul className="grid gap-x-12 lg:grid-flow-col lg:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(tapes.length / 2)}, auto)` }}>
           {tapes.map((tape) => (
             <li key={tape.tape_id} className="min-w-0">
               <Link
-                href={`/tapes/${tape.tape_id}${newestIsIds(tape) ? '#tracklist' : ''}`}
+                href={`/tapes/${tape.tape_id}${newestIsIds(tape) ? '#tracklist' : '#comments'}`}
                 className="flex items-start gap-3 py-2.5 sm:items-center hover:bg-[var(--bg-hover)] -mx-2 px-2 transition-colors"
               >
                 <span className="mt-0.5 block h-10 w-[60px] shrink-0 sm:mt-0 sm:h-12 sm:w-[72px]">

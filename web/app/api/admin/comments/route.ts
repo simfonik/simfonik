@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     // Two lists: what people have said, and the posts of track IDs made on the tape pages (which are
     // comments too, approved as they come and sent with no notification, so this is where they are seen).
     const kind = url.searchParams.get('kind') === 'ids' ? 'ids' : 'talk';
-    const idPosts = await findIdPostIds(true);
+    const idPosts = await findIdPostIds();
 
     // Comments are auto-approved on submit, so the moderation list has to show
     // everything, newest first, for the admin to be able to delete bad ones.
