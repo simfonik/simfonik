@@ -2,12 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid';
-import { getAllTapes, getTapesByDJSlug, getDJ, getDJLinks, getDJBio, getCoverImageWithFallback } from "../../../lib/data";
+import { getAllTapes, getTapesByDJSlug, getDJ, getDJLinks, getDJBio } from "../../../lib/data";
 import { DJBio } from "./DJBio";
 import { JsonLd } from "../../../components/JsonLd";
 import { generateDJSchema } from "../../../lib/structured-data";
-import { isOptimizableImagePath } from "../../../lib/image-utils";
-import { ASSET_CACHE_VERSION } from "../../../lib/imageLoader";
+import { TapeCard, FIRST_ROW } from "../../../components/TapeCard";
 
 // Shared DJ pill class — same hover-reveal outline as home grid
 const DJ_LINK_CLASS = "dj-link";
@@ -72,7 +71,7 @@ export default async function DJPage({ params }: Props) {
       <JsonLd data={generateDJSchema(dj, bio, links)} />
       
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)] mb-4">
+        <h1 className="page-title mb-4">
           {dj.name}
         </h1>
 
@@ -113,84 +112,9 @@ export default async function DJPage({ params }: Props) {
         {bio && <DJBio bio={bio} />}
 
         <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-          {tapes.map((tape) => {
-            const coverImage = getCoverImageWithFallback(tape);
-            const v = `?v=${ASSET_CACHE_VERSION}`;
-
-            let optimizedSrc = null;
-            let optimizedSrcSet = null;
-
-            if (isOptimizableImagePath(coverImage)) {
-              if (tape.images?.cover === coverImage) {
-                const base = `/optimized/${tape.id}`;
-                optimizedSrc = `${base}/800.avif${v}`;
-                optimizedSrcSet = `${base}/400.avif${v} 400w, ${base}/800.avif${v} 800w, ${base}/1200.avif${v} 1200w`;
-              } else {
-                const side = tape.sides.find(s => s.image === coverImage);
-                if (side) {
-                  const pos = side.position.toLowerCase();
-                  const base = `/optimized/${tape.id}/sides/${pos}`;
-                  optimizedSrc = `${base}/800.avif${v}`;
-                  optimizedSrcSet = `${base}/400.avif${v} 400w, ${base}/800.avif${v} 800w, ${base}/1200.avif${v} 1200w`;
-                }
-              }
-            }
-
-            return (
-              <article key={tape.id} className="group relative cursor-pointer">
-                <Link
-                  href={`/tapes/${tape.id}`}
-                  className="absolute inset-0 z-10"
-                  aria-label={`View ${tape.title}`}
-                />
-                <div className="relative w-full aspect-[3/2] mb-5 overflow-hidden pointer-events-none">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={optimizedSrc || coverImage}
-                    srcSet={optimizedSrcSet || undefined}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    alt={`${tape.title} mixtape by ${dj.name}`}
-                    loading="lazy"
-                    className={`absolute inset-0 w-full h-full object-contain ${coverImage.includes('/generated/placeholders/') ? 'scale-90' : ''}`}
-                  />
-                </div>
-                <div className="flex items-baseline justify-between gap-3 mb-3 pointer-events-none">
-                  {tape.released && (
-                    <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--muted)]">
-                      {tape.released}
-                    </span>
-                  )}
-                </div>
-                <h2 className="font-display text-2xl sm:text-3xl leading-[1.05] text-[var(--text)] mb-3 group-hover:text-[var(--accent-text)] transition-colors pointer-events-none">
-                  {tape.title}
-                </h2>
-                <div className="flex flex-wrap gap-2 relative z-20">
-                  {tape.djs.map((tdj) => {
-                    const shouldLink = tdj.link !== false && tdj.slug !== "unknown";
-                    if (shouldLink) {
-                      return (
-                        <Link
-                          key={tdj.slug}
-                          href={`/djs/${tdj.slug}`}
-                          className="dj-link"
-                        >
-                          {tdj.name}
-                        </Link>
-                      );
-                    }
-                    return (
-                      <span
-                        key={tdj.slug}
-                        className="dj-link cursor-default"
-                      >
-                        {tdj.name}
-                      </span>
-                    );
-                  })}
-                </div>
-              </article>
-            );
-          })}
+          {tapes.map((tape, i) => (
+            <TapeCard key={tape.id} tape={tape} alt={`${tape.title} mixtape by ${dj.name}`} eager={i < FIRST_ROW} />
+          ))}
         </div>
       </main>
     </div>

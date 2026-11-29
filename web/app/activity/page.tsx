@@ -117,7 +117,7 @@ export default async function ActivityPage({ searchParams }: Props) {
   return (
     <div className="min-h-screen">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)] mb-10">Recent Activity</h1>
+        <h1 className="page-title mb-10">Recent Activity</h1>
 
         <div className="max-w-3xl">
           {/* Three views of the one list. */}

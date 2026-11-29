@@ -11,7 +11,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen">
       <main className="mx-auto max-w-7xl px-4 pt-10 pb-0 sm:px-6 sm:pt-14">
-        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)] mb-10">
+        <h1 className="page-title mb-10">
           About
         </h1>
 

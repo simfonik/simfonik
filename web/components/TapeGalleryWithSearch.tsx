@@ -96,7 +96,7 @@ export function TapeGalleryWithSearch({ tapes }: TapeGalleryWithSearchProps) {
       {/* Mixtapes header + underline search */}
       <div className="mb-10">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)]">
+          <h1 className="page-title">
             Mixtapes
           </h1>
           <div className="search-field w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.333rem)] xl:w-[calc(25%-1.5rem)] relative pb-1 border-b-[1.5px] border-[var(--text)] flex items-center gap-2">

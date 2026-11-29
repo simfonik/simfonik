@@ -11,7 +11,7 @@ export default function ContributePage() {
     <div className="min-h-screen">
       <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="mb-10">
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[var(--text)] mb-4">
+          <h1 className="page-title mb-4">
             Contribute
           </h1>
           <p className="text-[var(--muted)] leading-relaxed">

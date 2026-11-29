@@ -1106,6 +1106,21 @@ html:has(.image-viewer[open]) { overflow: hidden; scrollbar-gutter: stable; }
           mask-image: linear-gradient(to right, transparent 0%, black 9%, black 91%, transparent 100%);
 }
 
+/* A page's title, on every page but a tape's: the display face, 36px on a phone and 48px from 640px up.
+   A tape's own title is bigger, over a "Tracklist" heading of this size. On a phone a long name runs to two
+   lines: under a leading of about 1 the face's g, p and y reach the tall letters of the line below, so the
+   leading is a little over 1, and where the lines break is the browser's balanced choice. */
+.page-title {
+  font-family: var(--font-anton);
+  font-size: 2.25rem;
+  line-height: 1.05;
+  text-wrap: balance;
+  color: var(--text);
+}
+@media (min-width: 40rem) {
+  .page-title { font-size: 3rem; }
+}
+
 /* DJ name — mono caps, flush with the text around it. Used under tape titles and in tape cards. */
 .dj-link {
   position: relative;
