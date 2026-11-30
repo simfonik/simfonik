@@ -5,7 +5,12 @@ import { readComposed } from './track-ids/compose';
 
 /** How long a comment or a post of IDs is news. The home page tells of nothing older. */
 export const NEWS_DAYS = 9;
-/** Rows on the home page, and on a phone, where six would fill the first screen and hide the tapes below (SIM-72). */
+/**
+ * Rows on the home page, and on a phone, where six would fill the first screen and hide the tapes below
+ * (SIM-72). They go to the tapes with the newest news, as `tapeNews` orders them, and to nothing else: the
+ * page is the top of the Recent Activity page it leads to (SIM-77). No row is kept for a comment or for IDs,
+ * as three of each once were: a comment of four days ago then stood where that morning's IDs should have.
+ */
 export const ROWS = 6;
 export const PHONE_ROWS = 4;
 /** Names given in a line of credit; anyone further is counted. */
@@ -110,26 +115,6 @@ export function tapeNews(posts: Posted[], now: number): TapeNews[] {
   // Where two people added as many, the one who added last comes first: the sort keeps the order they were met in.
   for (const news of tapes.values()) news.idPeople = [...added.get(news.tape_id)!].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   return [...tapes.values()];
-}
-
-/**
- * The tapes there is room for in so many `rows`, the newest first. Half the rows are sure to go to the
- * tapes most lately commented on and half to those with the newest IDs (three and three of six, two and
- * two of a phone's four), so that a run of one never pushes the other off the page; the rows left over go
- * to whatever is newest. The tapes of fewer rows are always among the tapes of more.
- */
-export function heldRows(tapes: TapeNews[], rows = ROWS): TapeNews[] {
-  const newest = (key: 'talked' | 'found') =>
-    tapes
-      .filter((tape) => tape[key])
-      .sort((a, b) => b[key]!.localeCompare(a[key]!))
-      .slice(0, rows / 2);
-  const kept = new Set([...newest('talked'), ...newest('found')]);
-  for (const tape of tapes) {
-    if (kept.size >= rows) break;
-    kept.add(tape);
-  }
-  return tapes.filter((tape) => kept.has(tape));
 }
 
 /**
