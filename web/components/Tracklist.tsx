@@ -11,13 +11,51 @@ import { usePlayhead, useTapeTrackIds } from './TapeTrackIds';
 const COLLAPSED_COUNT = 20;
 const NONE = new Set<number>();
 
-const names = (people: string[]) => {
-  const [a, b, c, ...rest] = people;
-  if (rest.length) return `${a}, ${b}, ${c}, and ${rest.length} ${rest.length === 1 ? 'other' : 'others'}`;
-  return c ? `${a}, ${b}, and ${c}` : b ? `${a} and ${b}` : a;
-};
+/** People as a sentence names them: "A", "A and B", "A, B, and C". */
+const named = (people: string[]) => (people.length > 2 ? `${people.slice(0, -1).join(', ')}, and ${people[people.length - 1]}` : people.join(' and '));
+
+/** How many of those a tracklist is owed to are named before the rest are counted. */
+const NAMED = 3;
 
 const count = (n: number) => (n === 1 ? '1 ID' : `${n} IDs`);
+
+/**
+ * Everyone the tracklist is owed to (`contributors`), whoever gave the most first: the first three by name
+ * and the rest counted. The count is a button, and pressed it names them.
+ */
+function Credit({ people }: { people: string[] }) {
+  const [all, setAll] = useState(false);
+  const names = useRef<HTMLSpanElement>(null);
+  // The button is gone once it is pressed: a keyboard that was on it goes to the names it asked for.
+  useEffect(() => {
+    if (all) names.current?.focus({ preventScroll: true });
+  }, [all]);
+  const rest = people.length - NAMED;
+  return (
+    <p className={small}>
+      IDs by{' '}
+      <span ref={names} tabIndex={all ? -1 : undefined} className="text-[var(--text)] outline-none">
+        {all || rest <= 0 ? (
+          named(people)
+        ) : (
+          <>
+            {people.slice(0, NAMED).join(', ')}, and{' '}
+            {/* Underlined where it stands, as a link in a comment is. Its text is a line of small type: the
+                place to press reaches a finger's width past it. */}
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              aria-expanded={false}
+              className="relative cursor-pointer uppercase tracking-[inherit] underline underline-offset-4 decoration-[color-mix(in_srgb,var(--muted)_60%,transparent)] transition-[text-decoration-color] duration-150 ease-out hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text)] [touch-action:manipulation] before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-['']"
+            >
+              {rest} {rest === 1 ? 'other' : 'others'}
+            </button>
+          </>
+        )}
+      </span>
+    </p>
+  );
+}
 
 /**
  * How far along a side is, in a few words, by what the comments have: the visitor's unposted times are not
@@ -248,11 +286,7 @@ export function Tracklist() {
         <h2 ref={heading} id={headingId} tabIndex={-1} className="font-display text-4xl sm:text-5xl leading-[0.95] text-[var(--text)] mb-5 outline-none">
           Tracklist
         </h2>
-        {credit.length > 0 && (
-          <p className={small}>
-            IDs by <span className="text-[var(--text)]">{names(credit)}</span>
-          </p>
-        )}
+        {credit.length > 0 && <Credit people={credit} />}
         {waiting && <p className="mt-2 max-w-prose text-[0.8125rem] leading-normal text-pretty text-[var(--muted)]">Listening? When a track starts, press the + on its row to give it that time.</p>}
         {/* The comments since the archive couldn't be read, or not all of them: what is here is true, and may not be all. */}
         {read === 'short' && <p className="mt-2 max-w-prose text-[0.8125rem] leading-normal text-pretty text-[var(--muted)]">The latest IDs couldn’t be read just now, so some may be missing here.</p>}

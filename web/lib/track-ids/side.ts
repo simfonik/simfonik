@@ -25,7 +25,7 @@
 //
 // Pure functions, used in the browser.
 import { composeId, composeRemoval, splitComposed, type Composed, type ListedTrack, type Named, type RunningOrder } from './compose';
-import { LONGEST, ROUGHLY, SHORTEST, momentOf, sameRecord, settle, type Moment, type TrackId } from './moments';
+import { LONGEST, ROUGHLY, SHORTEST, momentOf, sameName, sameRecord, settle, type Moment, type TrackId } from './moments';
 
 /**
  * When the visitor's own change was said, as a date: after any the comments have. What was posted together
@@ -74,8 +74,13 @@ export type Row = {
   /** Where it starts and ends, in seconds, where it has a time. Both null for a line still waiting for one. */
   start: number | null;
   end: number | null;
-  /** Who gave it its time, by the comments. Null without a time, and for the visitor's own unposted one. */
+  /**
+   * Whose ID gives it its time: whoever first gave that ID's name, by the comments (`reconcile` in parse.ts).
+   * Null without a time, and for the visitor's own unposted one.
+   */
   by: string | null;
+  /** Who first wrote a time for it, where that is somebody else. */
+  timedBy?: string;
   /** The visitor's change that gave the row its time or its name. */
   mine?: Change;
   /** The list's own words for the row, where it is a line the list names: what an ID that renames it says it was. */
@@ -155,9 +160,16 @@ export function withChanges(said: Moment[], changes: Change[], length = Infinity
     // one before (`settle`). The page offered the moment as free, and posted, the name will be the moment's.
     const wins = change.sent ? known || !was.known : known && (!was.known || !settle(moments, length).some((track) => track.start === was.start));
     if (!wins) continue;
-    const named = { ...was, ...word };
+    // Posted, it is credited as the reader will credit it (`reconcile` in parse.ts): a name the moment already
+    // has, said again, is still whoever's it was, and so is a mark with no name put where one is. And whoever
+    // first wrote a time for the moment did so whatever it is called now. Not posted, it is nobody's yet.
+    const again = known ? was.known && sameName(was, word) : !was.known;
+    const by = change.sent && again ? was.by : word.by;
+    const timer = change.sent ? (was.timedBy ?? was.by) : '';
+    const named = { ...was, ...word, by, timedBy: timer && timer !== by ? timer : undefined };
     // Which line of the list a moment is goes with its name: a new name without one is no longer that line.
     if (!line.line) delete named.line;
+    if (!named.timedBy) delete named.timedBy;
     moments[at] = named;
   }
   return settle(moments, length);
@@ -236,7 +248,7 @@ function placed(lines: RunningOrder['tracks'], ids: Timed[]): Map<number, { id: 
  * Down the rows, times only rise.
  */
 export function sideRows(order: RunningOrder | null, ids: Timed[]): Row[] {
-  const loose = (id: Timed): Row => ({ n: null, artist: id.artist, title: id.title, known: id.known, start: id.start, end: id.end, by: id.by || null, ...(id.mine ? { mine: id.mine } : {}) });
+  const loose = (id: Timed): Row => ({ n: null, artist: id.artist, title: id.title, known: id.known, start: id.start, end: id.end, by: id.by || null, ...(id.timedBy ? { timedBy: id.timedBy } : {}), ...(id.mine ? { mine: id.mine } : {}) });
   if (!order) return ids.map(loose);
 
   const lines = order.tracks;
@@ -286,6 +298,7 @@ export function sideRows(order: RunningOrder | null, ids: Timed[]): Row[] {
       start: id?.start ?? null,
       end: id?.end ?? null,
       by: id?.by || null,
+      ...(id?.timedBy ? { timedBy: id.timedBy } : {}),
       ...(id?.mine ? { mine: id.mine } : {}),
       ...(line.known ? { line: { artist: line.artist, title: line.title } } : {}),
       ...(line.link && record ? { link: line.link } : {}),
@@ -445,16 +458,16 @@ export const timeline = (rows: Row[]): Mark[] =>
   rows.flatMap((row) => (row.start === null ? [] : [{ start: row.start, end: row.end as number, artist: row.artist, title: row.title, known: row.known, by: row.by ?? '', ...(row.mine ? { mine: row.mine } : {}) }]));
 
 /**
- * Everyone the tape's tracklist is owed to, whoever gave the most first: a line's time counts for whoever
- * gave it, and a line's name for whoever kept the list it is from.
+ * Everyone the tape's tracklist is owed to, whoever gave the most first. A row counts once for each person it
+ * is owed to: whoever first named its ID, whoever first wrote its time, and for a line of a list kept in the
+ * comments, whoever kept the list.
  */
 export function contributors(sides: { rows: Row[]; keeper: string | null }[]): string[] {
   const count = new Map<string, number>();
-  const credit = (name: string) => count.set(name, (count.get(name) ?? 0) + 1);
   for (const { rows, keeper } of sides) {
     for (const row of rows) {
-      if (row.by) credit(row.by);
-      if (keeper && keeper !== row.by && row.n !== null && row.known) credit(keeper);
+      const owed = new Set([row.by, row.timedBy, keeper && row.n !== null && row.known ? keeper : null]);
+      for (const name of owed) if (name) count.set(name, (count.get(name) ?? 0) + 1);
     }
   }
   return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);

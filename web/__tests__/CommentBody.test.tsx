@@ -18,6 +18,12 @@ describe('splitDiscogsLinks', () => {
 });
 
 describe('CommentBody', () => {
+  it('breaks the lines of a list pasted with line separators, which a browser would run together', () => {
+    const separator = String.fromCharCode(0x2028);
+    const { container } = render(<CommentBody content={['Tracklist', '0:21 Alpha - One', '2:12 Bravo - Two'].join(separator)} />);
+    expect(container.textContent).toBe('Tracklist\n0:21 Alpha - One\n2:12 Bravo - Two');
+  });
+
   it('renders Discogs links as anchors', () => {
     const { container } = render(<CommentBody content="track id: https://www.discogs.com/release/1" />);
     const a = container.querySelector('a');

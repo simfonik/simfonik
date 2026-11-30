@@ -1,6 +1,7 @@
 // Reads the timed track IDs that visitors have been leaving in comments since 2009 and reconciles them
 // into what is said of each moment of tape. Pure functions, no I/O.
-import { ROUGHLY, momentOf, sameRecord, type Moment } from './moments';
+import { lineBreaks } from '../line-breaks';
+import { ROUGHLY, momentOf, sameName, sameRecord, type Moment } from './moments';
 
 export type Sighting = {
   side: number; // index into the tape's sides
@@ -183,7 +184,7 @@ const TAGS = "li|ul|ol|p|br|b|i|u|em|strong|a|div|span|blockquote|code|cite|q|de
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", laquo: "«", raquo: "»", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”" };
 /** Comments arrive as whatever people pasted: old WordPress markup, entities, and broken tag ends like "Song/li>". */
 export const plain = (s: string) =>
-  s
+  lineBreaks(s)
     .replace(/<\/?[a-z][a-z0-9]*\b[^>]*>/gi, " ") // whole tags
     .replace(new RegExp(String.raw`\/(?:${TAGS})>`, "gi"), " ") // the tail of a closing tag that lost its "<"
     .replace(new RegExp(String.raw`<\/?(?:${TAGS})\s*$`, "gim"), " ") // the head of a tag that lost its ">"
@@ -488,6 +489,13 @@ function apart(group: Sighting[]): Sighting[][] {
  * What the comments say of each moment of each side: one list of moments per side. The newest identification
  * wins a moment, and an ID always beats a question mark. `settle` (moments.ts) puts a side's moments in order
  * of time and makes its tracks of them.
+ *
+ * Whose the moment is, is another matter than whose words it shows. A keeper posts the whole list again each
+ * time a track is found, and whoever tidies a list posts it again too: the newest saying of a name is
+ * mostly not the first. So the credit (`by`) is whoever first gave the name that stands, by a time they
+ * wrote; saying it again takes nothing. A time worked out from a list's order (`weak`) is nobody's find: it
+ * takes the credit only where nobody wrote one. And whoever first wrote a time for the moment is kept too
+ * (`timedBy`), where that is somebody else: they asked what plays there, or named it otherwise.
  */
 export function reconcile(read: Sighting[], lengths: number[]): Moment[][] {
   const sightings = splitWholeTape(read, lengths);
@@ -524,6 +532,11 @@ export function reconcile(read: Sighting[], lengths: number[]): Moment[][] {
       const known = g.filter((s) => s.known && (s.artist || s.title));
       const stated = known.filter((s) => !s.weak);
       const best = (stated.length ? stated : known.length ? known : g).reduce((a, b) => (b.date >= a.date ? b : a));
+      const written = g.filter((s) => !s.weak);
+      const earliest = (said: Sighting[]) => said.reduce((a, b) => (b.date < a.date ? b : a));
+      // Of those who said what stands (the same words, or no name where there is none), the first.
+      const first = earliest([best, ...(best.weak ? g : written).filter((s) => (best.known ? s.known && sameName(s, best) : !s.known))]);
+      const timer = written.length ? earliest(written) : null;
       // Where it ends is whoever last said so, whatever name the moment has come to since.
       const ended = g.filter((s) => s.end !== undefined && s.end > s.start);
       const typed = g.filter((s) => !s.exact);
@@ -532,7 +545,8 @@ export function reconcile(read: Sighting[], lengths: number[]): Moment[][] {
         artist: best.artist,
         title: best.title,
         known: best.known,
-        by: best.author,
+        by: first.author,
+        ...(timer && timer.author !== first.author ? { timedBy: timer.author } : {}),
         date: best.date,
         ...(best.line ? { line: best.line } : {}),
         ...(ended.length ? { until: ended.reduce((a, b) => (b.date >= a.date ? b : a)).end } : {}),

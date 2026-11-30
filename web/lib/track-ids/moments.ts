@@ -36,8 +36,13 @@ export type Moment = {
   title: string;
   /** False where someone marked the spot or asked about it and nobody has named the track. */
   known: boolean;
-  /** Who said so. */
+  /**
+   * Whose ID it is: whoever first gave it the name it has (or, with no name, first marked the spot). Someone
+   * saying the same name again later takes nothing from them.
+   */
   by: string;
+  /** Who first wrote a time for the moment, where that is somebody else: they asked, or named it otherwise. */
+  timedBy?: string;
   /** When, as the comments date it: of two, the later said sorts after the earlier. */
   date: string;
   /**
@@ -55,6 +60,15 @@ export type Moment = {
 export type TrackId = Moment & { end: number };
 
 type Named = { artist: string; title: string };
+
+const spelling = (s: Named) => `${s.artist} ${s.title}`.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+/**
+ * Whether two names are the same words, letter for letter, whatever the capitals and the punctuation. This is
+ * what a credit goes by: `sameRecord` below would give "Liquidation" the credit for "Mad Monks On Zinc", two
+ * sides of one record by The Holy Ghost Inc.
+ */
+export const sameName = (a: Named, b: Named) => spelling(a) === spelling(b);
+
 const words = (s: Named) => new Set(`${s.artist} ${s.title}`.toLowerCase().replace(/\([^)]*\)/g, '').match(/[a-z0-9]{3,}/g) ?? []);
 
 /**

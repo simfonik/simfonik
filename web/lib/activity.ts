@@ -1,6 +1,7 @@
 // The Recent Activity page (SIM-71): everything said and every track found, in order of time, gathered
 // tape by tape. The home page's six rows (lib/recent-activity.ts) lead here.
 import { getCoverImageWithFallback, getTapeById } from './data';
+import { lineBreaks } from './line-breaks';
 import { standing } from './recent-activity';
 import { clock, readComposed } from './track-ids/compose';
 
@@ -124,7 +125,7 @@ export function shown(thread: Thread, contents: Map<number, string>): ThreadShow
       const said = entry.posts.map((id) => contents.get(id) ?? '');
       const base = { key: entry.posts[0], author: entry.author, at: entry.at };
       return entry.count === null
-        ? { ...base, href: `/tapes/${tape.id}#comments`, text: said[0].trim() }
+        ? { ...base, href: `/tapes/${tape.id}#comments`, text: lineBreaks(said[0]).trim() }
         : { ...base, href: `/tapes/${tape.id}#tracklist`, count: entry.count, tracks: tracksFound(said, tape.id).slice(0, TRACKS_SHOWN) };
     }),
   };

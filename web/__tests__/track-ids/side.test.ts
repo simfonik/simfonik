@@ -453,6 +453,29 @@ describe('who a tape’s tracklist is owed to', () => {
     expect(contributors([{ rows: a, keeper: null }, { rows: b, keeper: 'Softboiled' }])).toEqual(['Softboiled', 'Rents', 'Dana', 'Josh']);
   });
 
+  it('counts a row once for each person it is owed to: who named it, who first wrote its time, who kept its list', () => {
+    const timed = (start: number, artist: string, title: string, by: string, timedBy?: string): Moment => ({ ...id(start, artist, title, by), ...(timedBy ? { timedBy } : {}) });
+    const loose = sideRows(null, settle([timed(0, 'Orbital', 'Chime', 'Alexey', 'Cooper'), timed(300, 'Joey Beltram', 'Energy Flash', 'Alexey'), timed(600, 'Altern 8', 'Infiltrate 202', 'Cooper')]));
+    expect(loose.map((row) => `${row.by}${row.timedBy ? `, ${row.timedBy}` : ''}`)).toEqual(['Alexey, Cooper', 'Alexey', 'Cooper']);
+    expect(contributors([{ rows: loose, keeper: null }])).toEqual(['Alexey', 'Cooper']);
+    // A line of a kept list, named by its keeper and timed by someone else, is one row to each of them.
+    const kept = sideRows({ ...order, by: 'Rents' }, settle([timed(0, 'The Prodigy', 'Hyperspeed (G-Force Part 2)', 'Rents', 'Dana')]));
+    expect(contributors([{ rows: kept, keeper: 'Rents' }])).toEqual(['Rents', 'Dana']);
+  });
+
+  it('credits a posted change as the reader will: a name said again is still whoever’s it was, and another name keeps whoever first wrote the time', () => {
+    const by = (was: Moment[], changes: Change[]) => sideRows(null, withChanges(was, changes)).map((row) => `${row.known ? row.title : '??'} [${row.by}${row.timedBy ? `, timed by ${row.timedBy}` : ''}]`);
+    const named = [id(0, 'Orbital', 'Chime', 'Josh')];
+    expect(by(named, [said(0, 'ORBITAL', 'Chime!', sent)])).toEqual(['Chime! [Josh]']);
+    expect(by(named, [said(0, 'Orbital', 'Belfast', sent)])).toEqual(['Belfast [Dana, timed by Josh]']);
+    // A spot somebody marked: marked again it is still theirs, and named it is the namer's, with them beside.
+    const marked = [id(0, '', '', 'Josh')];
+    expect(by(marked, [said(0, '', '', sent)])).toEqual(['?? [Josh]']);
+    expect(by(marked, [said(0, 'Orbital', 'Belfast', sent)])).toEqual(['Belfast [Dana, timed by Josh]']);
+    // Not posted, the name is nobody's yet.
+    expect(by(marked, [said(0, 'Orbital', 'Belfast')])).toEqual(['Belfast [null]']);
+  });
+
   it('is nobody on a tape that has only its own tracklist, and never the visitor for a time they haven’t posted', () => {
     expect(contributors([{ rows: sideRows(order, []), keeper: null }])).toEqual([]);
     expect(contributors([{ rows: sideRows(order, withChanges([], [said(221, 'Butsch', 'The Count')])), keeper: null }])).toEqual([]);

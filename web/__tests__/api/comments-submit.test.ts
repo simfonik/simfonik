@@ -151,3 +151,13 @@ describe('POST /api/comments/submit', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('a comment pasted with line ends that are not line feeds', () => {
+  it('is kept with real ones', async () => {
+    const [separator, paragraph] = [String.fromCharCode(0x2028), String.fromCharCode(0x2029)];
+    const res = await POST(makeRequest({ ...validBody, content: `Tracklist${paragraph}0:21 Alpha - One${separator}2:12 Bravo - Two\r\n3:54 Charlie - Three\r5:00 Delta - Four` }));
+    expect(res.status).toBe(200);
+    const insert = sqlMock.mock.calls.find((call) => call[0].join('').includes('INSERT INTO comments')) as unknown[];
+    expect(insert).toContain('Tracklist\n0:21 Alpha - One\n2:12 Bravo - Two\n3:54 Charlie - Three\n5:00 Delta - Four');
+  });
+});

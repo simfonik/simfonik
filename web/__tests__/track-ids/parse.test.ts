@@ -588,3 +588,49 @@ describe('IDs made with the site’s own form, which places them to the second',
     });
   });
 });
+
+describe('whose a track is', () => {
+  const moments = (said: Said[]) => reconcile(trusted(digest(said, ['']).sightings, 1), [Infinity])[0];
+  const credit = (said: Said[]) => moments(said).map((m) => `${clock(m.start)} ${m.known ? `${m.artist} - ${m.title}` : '??'} [${m.by}${m.timedBy ? `, timed by ${m.timedBy}` : ''}]`);
+  const found = say(['0:00 Alpha - One', '3:00 Bravo - Two', '6:00 ??', '9:00 Charlie - Three', '12:00 Delta - Four'].join('\n'), 'Finder', '2026-02-01');
+
+  it('is whoever first gave the name that stands: a list posted again, tidied and with a line filled in, takes the line it filled and no other', () => {
+    const again = say(['Nice work! I added one ID and cleaned it up.', '', '0:00 Alpha – One', '3:00 BRAVO - Two', '6:00 Echo - Five', '9:00 Charlie - Three', '12:00 Delta - Four'].join('\n'), 'Tidier', '2026-02-02');
+    expect(credit([found, again])).toEqual([
+      '0:00:00 Alpha - One [Finder]',
+      // The words shown are the newest, as they always were. The track is still whoever's it was.
+      '0:03:00 BRAVO - Two [Finder]',
+      '0:06:00 Echo - Five [Tidier, timed by Finder]',
+      '0:09:00 Charlie - Three [Finder]',
+      '0:12:00 Delta - Four [Finder]',
+    ]);
+  });
+
+  it('goes to whoever puts another name to it, however like the first, and whoever first wrote its time is kept beside them', () => {
+    // Two sides of one record: most of the words are the same, and they are not the same track.
+    const guess = say('22:45 The Holy Ghost Inc. - Liquidation', 'Cooper', '2010-03-23');
+    const named = say('22:45 The Holy Ghost Inc. - Mad Monks On Zinc', 'Alexey', '2014-05-27');
+    expect(credit([guess, named])).toEqual(['0:22:45 The Holy Ghost Inc. - Mad Monks On Zinc [Alexey, timed by Cooper]']);
+    // And back again is the first to have said so.
+    expect(credit([guess, named, say('22:45 The Holy Ghost Inc. - Liquidation', 'Dana', '2020-01-01')])).toEqual(['0:22:45 The Holy Ghost Inc. - Liquidation [Cooper]']);
+  });
+
+  it('is not taken by a time worked out from where a line sits in a list, once somebody writes one', () => {
+    const kept = say(['Side 1', 'Alpha - One', 'Bravo - Two', 'Charlie - Three', 'Delta - Four', 'Echo - Five'].join('\n'), 'Keeper', '2026-01-01');
+    expect(credit([kept]).map((line) => line.replace(/^\S+ /, ''))).toEqual(['Alpha - One [Keeper]']);
+    expect(credit([kept, say('0:01 Alpha - One', 'Timer', '2026-02-01')]).map((line) => line.replace(/^\S+ /, ''))).toEqual(['Alpha - One [Timer]']);
+  });
+
+  it('with no name yet, is whoever first marked the spot', () => {
+    const asked = say('12:10 - ??????', 'Asker', '2026-01-01');
+    expect(credit([asked, say('12:10 - unknown', 'Other', '2026-02-01')])).toEqual(['0:12:10 ?? [Asker]']);
+    // A name beats a question mark, and is its namer's; the asker is whoever first wrote the time.
+    expect(credit([asked, say('12:10 Golf - Seven', 'Namer', '2026-03-01')])).toEqual(['0:12:10 Golf - Seven [Namer, timed by Asker]']);
+  });
+
+  it('reads a list whose lines end as a notes app ends them, with a line separator and no line feed', () => {
+    const separator = String.fromCharCode(0x2028);
+    const pasted = say(['Tracklist', '0:21 Alpha - One', '2:12 Bravo - Two', '3:54 Charlie - Three'].join(separator), 'Finder', '2026-02-01');
+    expect(credit([pasted])).toEqual(['0:00:21 Alpha - One [Finder]', '0:02:12 Bravo - Two [Finder]', '0:03:54 Charlie - Three [Finder]']);
+  });
+});

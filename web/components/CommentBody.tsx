@@ -1,3 +1,5 @@
+import { lineBreaks } from '../lib/line-breaks';
+
 type Part = { type: 'text' | 'link'; content: string };
 
 const DISCOGS_LINK = /(https?:\/\/(?:www\.)?discogs\.com\/[^\s"'<>]+)/gi;
@@ -30,7 +32,8 @@ export function CommentBody({ content }: { content: string }) {
     // than a phone and takes the whole page with it. Such a run may break wherever the line ends. On a wide
     // screen the lines stop at a width that is easy to read back along, not at the column's edge.
     <div className="max-w-[32rem] text-[var(--text)] whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
-      {splitDiscogsLinks(content).map((part, idx) =>
+      {/* A list pasted from elsewhere may end its lines with something a browser shows as nothing (line-breaks.ts). */}
+      {splitDiscogsLinks(lineBreaks(content)).map((part, idx) =>
         part.type === 'link' ? (
           <a
             key={idx}

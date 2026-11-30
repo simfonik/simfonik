@@ -3,6 +3,7 @@ import { sql } from '@/lib/db';
 import { COMMENTS_CACHE_TAG } from '@/lib/comments';
 import { getTapeById } from '@/lib/data';
 import { sendCommentNotification } from '@/lib/email';
+import { lineBreaks } from '@/lib/line-breaks';
 import { addressOf, overLimit } from '@/lib/rate-limit';
 import { hasLink, readComposed } from '@/lib/track-ids/compose';
 
@@ -14,7 +15,10 @@ const HOURLY_LIMIT = { talk: 5, trackIds: 60 };
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { tapeId, authorName, authorEmail, content, website } = body;
+    const { tapeId, authorName, authorEmail, website } = body;
+    // A comment pasted from elsewhere may end its lines with something other than "\n": it is kept with real
+    // ones, so that it is shown, and read for track IDs, line by line (line-breaks.ts).
+    const content = typeof body.content === 'string' ? lineBreaks(body.content) : body.content;
 
     // A post of track IDs: nothing but lines in the site's own form, for sides the tape has.
     const tape = typeof tapeId === 'string' ? getTapeById(tapeId) : undefined;

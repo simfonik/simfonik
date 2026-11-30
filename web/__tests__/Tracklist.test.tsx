@@ -139,7 +139,7 @@ describe('who the tracklist is owed to', () => {
     expect(page.rows().join(' ')).not.toMatch(/Josh|Softboiled/);
   });
 
-  it('lists three and more with a comma before the "and", and counts those past the third', async () => {
+  it('lists three and more with a comma before the "and", and counts those past the third behind a button that names them', async () => {
     const three = tapePage({ posted: [{ by: 'Josh McClintock', says: '[0:00] Orbital - Chime' }, { by: 'Softboiled', says: '[5:00] Joey Beltram - Energy Flash' }, { by: 'Rents', says: '[10:00] Altern 8 - Infiltrate 202' }] });
     await three.read();
     expect(screen.getByText('Josh McClintock, Rents, and Softboiled')).toBeInTheDocument();
@@ -149,7 +149,25 @@ describe('who the tracklist is owed to', () => {
       posted: [{ by: 'Josh McClintock', says: '[0:00] Orbital - Chime' }, { by: 'Softboiled', says: '[5:00] Joey Beltram - Energy Flash' }, { by: 'Rents', says: '[10:00] Altern 8 - Infiltrate 202' }, { by: 'Dana', says: '[15:00] LFO - LFO' }, { by: 'Cooper', says: '[20:00] Moby - Go' }],
     });
     await five.read();
-    expect(screen.getByText('Cooper, Dana, Josh McClintock, and 2 others')).toBeInTheDocument();
+    const line = () => screen.getByText(/^IDs by/).textContent;
+    expect(line()).toBe('IDs by Cooper, Dana, Josh McClintock, and 2 others');
+    // The count is a button. Pressed, it names them, and a keyboard that was on it is left on the names.
+    const more = screen.getByRole('button', { name: '2 others' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await five.user.click(more);
+    expect(line()).toBe('IDs by Cooper, Dana, Josh McClintock, Rents, and Softboiled');
+    expect(screen.queryByRole('button', { name: /others?$/ })).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveTextContent('Cooper, Dana, Josh McClintock, Rents, and Softboiled');
+  });
+
+  it('counts one past the third as "1 other"', async () => {
+    const four = tapePage({
+      posted: [{ by: 'Josh McClintock', says: '[0:00] Orbital - Chime' }, { by: 'Softboiled', says: '[5:00] Joey Beltram - Energy Flash' }, { by: 'Rents', says: '[10:00] Altern 8 - Infiltrate 202' }, { by: 'Dana', says: '[15:00] LFO - LFO' }],
+    });
+    await four.read();
+    expect(screen.getByText(/^IDs by/).textContent).toBe('IDs by Dana, Josh McClintock, Rents, and 1 other');
+    await four.user.click(screen.getByRole('button', { name: '1 other' }));
+    expect(screen.getByText(/^IDs by/).textContent).toBe('IDs by Dana, Josh McClintock, Rents, and Softboiled');
   });
 });
 
